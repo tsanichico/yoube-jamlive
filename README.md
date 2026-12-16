@@ -69,7 +69,7 @@ Batas yang berlaku: WebSocket hanya menerima Origin dari host yang sama (tambah 
 Supaya pengguna tidak perlu menunggu laptop host: jalankan server di VPS/Fly.io/Railway dengan `-headless`. Tidak ada mpv dan tidak ada suara di server; jam room (antrean, posisi lagu, pindah lagu otomatis) jalan di server, dan setiap orang mendengar lewat "Listen here" di perangkatnya (di mode ini otomatis menyala pada sentuhan pertama). Crossfade, BPM sync, volume host, EQ dan tab Audio tidak ada.
 
 ```bash
-docker build -t youbejam .
+docker build -f deploy/Dockerfile -t youbejam .
 docker run -p 8080:8080 -v youbejam-data:/data \
   -e YOUBEJAM_TOKEN=<token admin> -e YOUTUBE_API_KEY=<kunci, opsional> youbejam
 ```
@@ -84,7 +84,7 @@ Catatan: room terus berjalan walau tidak ada yang terhubung (antrean habis sendi
 
 Server Go tetap jalan di laptop (atau server) dengan tunnel; yang di Vercel hanya halaman statisnya.
 
-1. Vercel: import repo, **Root Directory = `web`** (`web/vercel.json` mengatur build dan header). Isi env `VITE_BACKEND_URL=https://<url-tunnel-atau-server>` lalu deploy, pasang domain.
+1. Vercel: import repo. Root Directory bisa dibiarkan kosong (`vercel.json` di root membangun `web/`) atau `web` (pakai `web/vercel.json`). Jangan taruh `Dockerfile` di root repo: Vercel lalu membangun seluruh repo sebagai container (itu sebabnya Dockerfile ada di `deploy/`). Nama project jangan berakhir `-`. Isi env `VITE_BACKEND_URL=https://<url-tunnel-atau-server>` lalu deploy, pasang domain.
 2. Server: `./bin/youbejam -behind-proxy -origins jam.contoh.com` (domain Vercel persis, tanpa wildcard luas seperti `*.vercel.app`: siapa pun di domain itu bisa memakai server Anda).
 3. URL tunnel cepat (`trycloudflare.com`) berubah tiap start: buka `https://jam.contoh.com/?backend=https://xxxx.trycloudflare.com` sekali (tersimpan di perangkat itu, juga di app terpasang; `?backend=` kosong menghapusnya). Tunnel bernama dengan domain tetap menghindari ini.
 

@@ -1,7 +1,9 @@
 # Always-on server with no sound of its own (-headless): every guest listens on
 # their own device. Not for a laptop host (that needs mpv; run ./build.sh).
+# Kept in deploy/ on purpose: a Dockerfile at the repo root makes Vercel build
+# the whole repo as a container instead of the static page in web/.
 #
-#   docker build -t youbejam .
+#   docker build -f deploy/Dockerfile -t youbejam .   (from the repo root)
 #   docker run -p 8080:8080 -v youbejam-data:/data \
 #     -e YOUBEJAM_TOKEN=<admin token> -e YOUTUBE_API_KEY=<key, optional> \
 #     -e YOUBEJAM_ORIGINS=<domain of the page, only if it is hosted elsewhere> youbejam
