@@ -1,0 +1,8 @@
+.git
+bin
+dist
+dist.zip
+graphify-out
+web/node_modules
+server/web/dist
+*.md
