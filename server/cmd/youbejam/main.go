@@ -130,6 +130,7 @@ func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsR
 	if _, err := exec.LookPath("mpv"); err != nil && !headless {
 		return errors.New("mpv tidak ditemukan (pakai -headless untuk server tanpa suara)")
 	}
+	tokenGiven := token != ""
 	if token == "" {
 		b := make([]byte, 8)
 		_, _ = rand.Read(b)
@@ -324,7 +325,11 @@ func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsR
 	mux := http.NewServeMux()
 	mux.Handle("/ws", h)
 	mux.HandleFunc("/api/info", func(w http.ResponseWriter, r *http.Request) {
-		info := map[string]any{"urls": lanURLs(scheme, port), "lyrics": lyricsOn, "viz": vizOn, "soundboard": soundOn, "spectrum": specSvc != nil}
+		urls := lanURLs(scheme, port)
+		if headless {
+			urls = []string{} // a server in a data center: its private addresses help nobody
+		}
+		info := map[string]any{"urls": urls, "lyrics": lyricsOn, "viz": vizOn, "soundboard": soundOn, "spectrum": specSvc != nil}
 		if h.IsHost(r) {
 			info["hostToken"] = token
 		}
@@ -541,12 +546,21 @@ func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsR
 	if headless {
 		fmt.Println("  Headless: tidak ada suara di sini, setiap tamu mendengar di perangkatnya.")
 	}
-	for _, u := range lanURLs(scheme, port) {
-		fmt.Printf("  Buka di HP:   %s\n", u)
-	}
-	fmt.Printf("  Host (laptop ini): %s://localhost:%s\n", scheme, port)
-	if urls := lanURLs(scheme, port); len(urls) > 0 {
-		fmt.Printf("  Host dari device lain: %s/?token=%s\n", urls[0], token)
+	if headless {
+		// no LAN to point at, and a token that came from the environment stays out of the log
+		if tokenGiven {
+			fmt.Println("  Admin: buka /?token=<token dari -token atau YOUBEJAM_TOKEN>")
+		} else {
+			fmt.Printf("  Admin: buka /?token=%s\n", token)
+		}
+	} else {
+		for _, u := range lanURLs(scheme, port) {
+			fmt.Printf("  Buka di HP:   %s\n", u)
+		}
+		fmt.Printf("  Host (laptop ini): %s://localhost:%s\n", scheme, port)
+		if urls := lanURLs(scheme, port); len(urls) > 0 {
+			fmt.Printf("  Host dari device lain: %s/?token=%s\n", urls[0], token)
+		}
 	}
 	fmt.Println()
 
