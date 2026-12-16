@@ -2,6 +2,7 @@
 import QRCode from 'qrcode'
 import { computed, onMounted, ref, watch } from 'vue'
 import type { LockKey, Member } from '../api/protocol'
+import { apiUrl, backend } from '../api/base'
 import { previewSound, scareURL } from '../composables/jumpscare'
 import { useRoom } from '../stores/room'
 import Icon from './Icon.vue'
@@ -15,11 +16,15 @@ const hostToken = ref('')
 const qr = ref('')
 const selected = ref(0)
 
+const lanPage =
+  !backend && /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1)|\.local$/.test(location.hostname)
+
 async function loadInfo() {
   try {
-    const r = await fetch('/api/info')
+    const r = await fetch(apiUrl('/api/info'))
     const info = (await r.json()) as { urls: string[]; hostToken?: string }
-    urls.value = info.urls ?? []
+    // the server lists its LAN addresses; they only help a page opened on the LAN, on a public page the link is the page's own
+    urls.value = lanPage ? (info.urls ?? []) : []
     hostToken.value = info.hostToken ?? ''
   } catch {
     /* offline */
@@ -71,9 +76,8 @@ async function preview() {
 }
 
 async function loadScares() {
-  const token = new URLSearchParams(location.search).get('token')
   try {
-    const r = await fetch(`/api/jumpscares${token ? `?token=${encodeURIComponent(token)}` : ''}`)
+    const r = await fetch(apiUrl('/api/jumpscares'))
     if (!r.ok) throw new Error(`HTTP ${r.status}`)
     const list = (await r.json()) as { dir: string; images: string[]; sounds: string[] }
     scares.value = list.images

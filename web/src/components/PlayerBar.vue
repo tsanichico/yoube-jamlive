@@ -111,7 +111,7 @@ const { cur, status, canPlay, canSeek, canStart, seeking, elapsed, remaining, on
 
     <!-- this device and the host speaker -->
     <div class="flex shrink-0 items-center gap-1 xl:gap-2">
-      <VolumeControl :compact="!isXl" :class="isXl ? 'w-52' : ''" />
+      <VolumeControl v-if="!room.state?.headless" :compact="!isXl" :class="isXl ? 'w-52' : ''" />
       <ListenControl :compact="!isXl" />
       <button
         v-if="lyricsAvailable"

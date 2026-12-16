@@ -2,6 +2,7 @@
 // Setelan: everything here belongs to this device only (name, what it shows,
 // its motion). Room-wide controls stay in Audio and Orang.
 import { releases } from '../changelog'
+import { backgroundAudio } from '../composables/background'
 import { festiveMotion } from '../composables/festive'
 import { lyricsAvailable, showLyrics } from '../composables/lyrics'
 import { releaseDate, unseenCount } from '../composables/news'
@@ -66,6 +67,17 @@ const latestRelease = releases[0]
           </span>
         </span>
         <Toggle v-model="showBars" label="Bar visualizer" />
+      </label>
+      <label class="flex items-center justify-between gap-4 px-1">
+        <span class="min-w-0">
+          <span class="block text-[15px] font-medium">Tetap putar di latar</span>
+          <span class="block text-[13px] leading-relaxed text-muted">
+            Saat "Dengar di sini" menyala, suara diambil dari file audio host supaya tetap jalan ketika app ditutup atau
+            layar dikunci, dengan kontrol di lock screen. Pemutaran pertama sebuah lagu bisa butuh beberapa detik. Hanya
+            berlaku di perangkat ini.
+          </span>
+        </span>
+        <Toggle v-model="backgroundAudio" label="Tetap putar di latar" />
       </label>
       <label v-if="room.state?.christmas" class="flex items-center justify-between gap-4 px-1">
         <span class="min-w-0">

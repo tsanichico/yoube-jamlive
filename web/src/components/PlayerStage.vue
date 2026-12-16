@@ -252,7 +252,7 @@ onBeforeUnmount(() => {
         <div v-if="sheet" class="mx-auto w-full space-y-5">
           <NowPlaying />
           <div class="flex flex-col gap-4">
-            <VolumeControl />
+            <VolumeControl v-if="!room.state?.headless" />
             <ListenControl />
           </div>
         </div>

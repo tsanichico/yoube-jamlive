@@ -1,11 +1,13 @@
 <script setup lang="ts">
 // Shows the current video in a YouTube IFrame, kept in sync with the host's
 // mpv clock. Muted by default; "Dengar di sini" plays sound on this device: from
-// the IFrame, or, when YouTube cannot play the song here, from the audio file
-// the host serves (/api/audio).
+// the IFrame, or, when YouTube cannot play the song here (or "Tetap putar di latar"
+// is on), from the audio file the host serves (/api/audio).
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoom } from '../stores/room'
-import { audioLoading, listening, localVolume } from '../composables/listen'
+import { apiUrl } from '../api/base'
+import { audioLoading, autoListen, listening, localVolume } from '../composables/listen'
+import { backgroundAudio } from '../composables/background'
 import { loadYouTube } from '../sync/youtube'
 import { fetchVideoUrl } from '../api/videourl'
 import Icon from './Icon.vue'
@@ -39,7 +41,14 @@ let audioVid = ''
 let audioSeekUntil = 0
 let audioFails = 0
 let audioRetry: number | undefined
-const wantAudio = computed(() => listening.value && !!current.value && (embedError.value || apiError.value))
+// the song whose file failed while it was only wanted for the background: the IFrame takes over
+const fileGaveUp = ref('')
+const wantAudio = computed(
+  () =>
+    listening.value &&
+    !!current.value &&
+    (embedError.value || apiError.value || (backgroundAudio.value && fileGaveUp.value !== current.value.videoId)),
+)
 
 function stopAudio() {
   window.clearTimeout(audioRetry)
@@ -52,19 +61,81 @@ function stopAudio() {
   audioLoading.value = false
 }
 
+// --- lock screen / notification controls for the file audio ---
+// Only while the file is the sound on this device; the IFrame brings its own.
+// The controls send the room commands, so they follow the same rules (locks,
+// votes) as the buttons; the room state then drives the element.
+let mediaVid = ''
+function updateMediaSession() {
+  if (!('mediaSession' in navigator)) return
+  const ms = navigator.mediaSession
+  const cur = current.value
+  if (!wantAudio.value || !cur) {
+    if (mediaVid) {
+      mediaVid = ''
+      ms.metadata = null
+      ms.playbackState = 'none'
+    }
+    return
+  }
+  if (cur.videoId !== mediaVid) {
+    mediaVid = cur.videoId
+    ms.metadata = new MediaMetadata({
+      title: cur.title,
+      artist: cur.channel,
+      album: 'Yoube Jam',
+      artwork: cur.thumb ? [{ src: cur.thumb }] : [],
+    })
+  }
+  ms.playbackState = status.value === 'playing' ? 'playing' : 'paused'
+  if (cur.duration > 0) {
+    try {
+      ms.setPositionState({
+        duration: cur.duration,
+        playbackRate: room.state?.clock.rate || 1,
+        position: Math.min(cur.duration, Math.max(0, expected())),
+      })
+    } catch {
+      /* position outside the duration for a moment */
+    }
+  }
+}
+
+const mediaActions: [MediaSessionAction, MediaSessionActionHandler][] = [
+  ['play', () => room.can('playback') && room.send('play')],
+  ['pause', () => room.can('playback') && room.send('pause')],
+  ['previoustrack', () => room.can('playback') && room.send('prev')],
+  ['nexttrack', () => room.can('playback') && room.send('next')],
+  ['seekto', (d) => room.can('playback') && d.seekTime != null && room.send('seek', { pos: d.seekTime })],
+  ['seekbackward', (d) => room.can('playback') && room.send('seek', { pos: Math.max(0, expected() - (d.seekOffset ?? 10)) })],
+  ['seekforward', (d) => room.can('playback') && room.send('seek', { pos: expected() + (d.seekOffset ?? 10) })],
+]
+function setMediaActions(on: boolean) {
+  if (!('mediaSession' in navigator)) return
+  for (const [a, h] of mediaActions) {
+    try {
+      navigator.mediaSession.setActionHandler(a, on ? h : null)
+    } catch {
+      /* action not supported on this browser */
+    }
+  }
+}
+
 function syncAudio() {
   if (!wantAudio.value) {
     audioFails = 0
     stopAudio()
+    updateMediaSession()
     return
   }
+  updateMediaSession()
   const vid = current.value!.videoId
   if (vid !== audioVid) {
     // a new song (or a retry): the host may still be downloading it, the request waits
     window.clearTimeout(audioRetry)
     audioVid = vid
     audioLoading.value = true
-    audio.src = `/api/audio?videoId=${encodeURIComponent(vid)}`
+    audio.src = apiUrl(`/api/audio?videoId=${encodeURIComponent(vid)}`)
     audio.play().catch(() => {})
     return
   }
@@ -96,12 +167,19 @@ audio.addEventListener('error', () => {
   audioVid = ''
   if (++audioFails > 3) {
     audioLoading.value = false
-    room.toast('Audio tidak bisa dimuat di perangkat ini', 'error')
+    if (embedError.value || apiError.value) {
+      room.toast('Audio tidak bisa dimuat di perangkat ini', 'error')
+    } else {
+      fileGaveUp.value = current.value?.videoId ?? ''
+      room.toast('Audio latar belum tersedia untuk lagu ini, diputar dari YouTube', 'error')
+    }
     return
   }
   audioRetry = window.setTimeout(syncAudio, 2500)
 })
 watch([wantAudio, () => current.value?.videoId], syncAudio, { flush: 'sync' })
+// no host speaker: hearing the room means listening on this device, on by default
+watch(() => room.state?.headless, (h) => h && autoListen(), { immediate: true })
 
 function expected() {
   return room.positionAt(Date.now())
@@ -114,7 +192,7 @@ function applyAudio() {
     v.volume = Math.min(1, Math.max(0, localVolume.value / 100))
   }
   if (!player || !ready.value) return
-  if (listening.value) {
+  if (listening.value && !wantAudio.value) {
     player.unMute()
     player.setVolume(localVolume.value)
   } else {
@@ -223,6 +301,7 @@ function killCaptions() {
 }
 
 onMounted(async () => {
+  setMediaActions(true)
   try {
     const yt = await loadYouTube()
     if (!host.value) return
@@ -270,6 +349,8 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   window.clearInterval(timer)
   stopAudio()
+  updateMediaSession()
+  setMediaActions(false)
   streamAbort?.abort()
   player?.destroy()
 })
@@ -281,7 +362,7 @@ watch(
     syncAudio()
   },
 )
-watch([listening, localVolume], () => {
+watch([listening, localVolume, wantAudio], () => {
   applyAudio()
   syncAudio()
 })
@@ -313,7 +394,7 @@ watch([listening, localVolume], () => {
         <div class="relative px-6 text-center text-sm text-white/85">
           <img :src="current.thumb" alt="" class="mx-auto mb-3 w-40 rounded-xl shadow-[0_12px_30px_-10px_rgb(0_0_0/0.7)]" />
           {{ apiError ? 'Video tidak bisa dimuat di perangkat ini.' : 'Video ini tidak bisa di-embed.' }}<br />
-          Audio tetap jalan di host.
+          {{ room.state?.headless ? 'Nyalakan "Dengar di sini" untuk mendengarnya.' : 'Audio tetap jalan di host.' }}
         </div>
       </template>
       <div v-else class="px-6 text-center text-white/60">
@@ -326,7 +407,7 @@ watch([listening, localVolume], () => {
       v-if="status === 'loading' && current && !showFallback"
       class="glass-clear absolute left-3 top-3 rounded-full px-3 py-1.5 text-xs font-medium text-white"
     >
-      Memuat di host…
+      {{ room.state?.headless ? 'Memuat…' : 'Memuat di host…' }}
     </div>
 
   </div>

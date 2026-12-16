@@ -16,6 +16,16 @@ export interface Release {
 
 export const releases: Release[] = [
   {
+    id: 11,
+    date: '2026-12-16',
+    items: [
+      'Yoube Jam bisa dipasang sebagai app: pakai "Add to Home Screen" (iPhone) atau "Install app" (Android) di menu browser.',
+      'Setelan baru "Tetap putar di latar": saat "Dengar di sini" menyala, suara tetap jalan ketika app ditutup atau layar dikunci, dengan tombol play, pause, dan lewati di lock screen. Menyala otomatis di app terpasang.',
+      'Antrean sekarang menampung sampai 300 lagu.',
+      'Di room tanpa laptop host, "Dengar di sini" menyala di sentuhan pertama karena perangkat ini satu-satunya tempat musik terdengar. Halaman Audio dan volume host disembunyikan di sana.',
+    ],
+  },
+  {
     id: 10,
     date: '2026-12-16',
     items: [

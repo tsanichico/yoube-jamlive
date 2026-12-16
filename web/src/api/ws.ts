@@ -1,3 +1,4 @@
+import { socketUrl } from './base'
 import type { CommandType, Commands, ServerMessage } from './protocol'
 
 type Handler = (msg: ServerMessage) => void
@@ -65,8 +66,4 @@ export class Socket {
   }
 }
 
-export function wsURL() {
-  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:'
-  const token = new URLSearchParams(location.search).get('token')
-  return `${proto}//${location.host}/ws${token ? `?token=${encodeURIComponent(token)}` : ''}`
-}
+export const wsURL = socketUrl

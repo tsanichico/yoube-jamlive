@@ -1,6 +1,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { fetchLyrics, type LyricLine, type LyricsSource } from '../api/lyrics'
 import { useRoom } from '../stores/room'
+import { apiUrl } from '../api/base'
 
 // Per-device toggle, remembered in localStorage (default off).
 const KEY = 'yoube.lyrics'
@@ -27,7 +28,7 @@ export async function loadLyricsInfo() {
   if (infoRequested) return
   infoRequested = true
   try {
-    const info = (await (await fetch('/api/info')).json()) as { lyrics?: boolean }
+    const info = (await (await fetch(apiUrl('/api/info'))).json()) as { lyrics?: boolean }
     lyricsAvailable.value = info.lyrics === true
   } catch {
     infoRequested = false // offline: try again next time

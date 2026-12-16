@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { apiUrl } from '../api/base'
 
 export interface Sound {
   title: string
@@ -21,7 +22,7 @@ export async function loadSoundInfo() {
   if (infoRequested) return
   infoRequested = true
   try {
-    const info = (await (await fetch('/api/info')).json()) as { soundboard?: boolean }
+    const info = (await (await fetch(apiUrl('/api/info'))).json()) as { soundboard?: boolean }
     soundboardAvailable.value = info.soundboard === true
   } catch {
     infoRequested = false // offline: try again next time
@@ -30,7 +31,7 @@ export async function loadSoundInfo() {
 
 /** Trending sounds for an empty query, else search results. */
 export async function fetchSounds(q: string, signal?: AbortSignal): Promise<Sound[]> {
-  const url = q ? `/api/sounds?q=${encodeURIComponent(q)}` : '/api/sounds'
+  const url = apiUrl(q ? `/api/sounds?q=${encodeURIComponent(q)}` : '/api/sounds')
   const res = await fetch(url, { signal })
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
   return (await res.json()) as Sound[]
