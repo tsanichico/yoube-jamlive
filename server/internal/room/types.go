@@ -123,6 +123,10 @@ type State struct {
 	// been lined up beat to beat with the outgoing one (and until its tempo
 	// is back to normal), so clients can show it.
 	BeatSync bool `json:"beatSync"`
+	// Headless: the server has no sound of its own (no mpv). The room clock
+	// runs on a virtual player and every guest listens on their own device;
+	// crossfade, BPM sync, host volume and EQ do not exist.
+	Headless bool `json:"headless"`
 	// VoteMode makes guests' playback commands go through a vote.
 	VoteMode bool  `json:"voteMode"`
 	Vote     *Vote `json:"vote"` // null when no vote is running
@@ -168,6 +172,8 @@ func (s *State) field(k string) any {
 		return s.Vote
 	case "christmas":
 		return s.Christmas
+	case "headless":
+		return s.Headless
 	}
 	return nil
 }

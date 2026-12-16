@@ -30,7 +30,7 @@ const (
 )
 
 type deck struct {
-	p         *player.MPV
+	p         player.Deck
 	up        bool           // IPC connected
 	loaded    bool           // holds a file we asked for
 	loading   bool           // waiting for first playback-restart
@@ -395,7 +395,7 @@ func (r *Room) swapTo(it Item, start float64, dur time.Duration) error {
 		if beatAt > 0.005 {
 			start = beatAt // a fresh load: the check below fixes what loading costs
 		}
-		id, err := nd.p.Load(ytURL(it.VideoID), start, false, "")
+		id, err := loadItem(nd, it, start, false, "")
 		if err != nil {
 			r.stopDeck(n)
 			if gain < 1 {
@@ -549,7 +549,7 @@ func (r *Room) preloadNext(it Item) {
 		extra = "vid=no" // no window until it actually plays
 	}
 	_ = nd.p.SetGain(0)
-	id, err := nd.p.Load(ytURL(it.VideoID), 0, true, extra)
+	id, err := loadItem(nd, it, 0, true, extra)
 	r.pre = &preload{itemID: it.ID, failed: err != nil}
 	if err == nil {
 		nd.entryID = id
@@ -587,6 +587,15 @@ func (r *Room) onStandby(i int, ev player.Event) {
 			d.loaded = false
 		}
 	}
+}
+
+// loadItem starts it on d. A deck that cannot read the file's length (Virtual)
+// gets it from the item first.
+func loadItem(d *deck, it Item, start float64, paused bool, extra string) (int64, error) {
+	if h, ok := d.p.(player.DurationHinter); ok {
+		h.Hint(it.Duration)
+	}
+	return d.p.Load(ytURL(it.VideoID), start, paused, extra)
 }
 
 func ytURL(id string) string { return "https://www.youtube.com/watch?v=" + id }

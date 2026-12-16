@@ -19,6 +19,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"syscall"
@@ -37,6 +38,7 @@ import (
 	"youbejam/internal/store"
 	"youbejam/internal/viz"
 	"youbejam/internal/waveform"
+	"youbejam/internal/ytapi"
 	"youbejam/internal/ytdlp"
 	"youbejam/web"
 )
@@ -44,26 +46,44 @@ import (
 func main() {
 	home, _ := os.UserHomeDir()
 	var (
-		addr      = flag.String("addr", "0.0.0.0:8765", "listen address")
-		video     = flag.Bool("video", false, "show the video in an mpv window on the host (with crossfade each track change opens a new window)")
-		maxHeight = flag.Int("max-height", 720, "max video height mpv fetches")
-		ytdlPath  = flag.String("ytdlp", "", "path to yt-dlp (default: search PATH and ~/.local/bin)")
-		jsRuntime = flag.String("js-runtime", "node", "JS runtime for yt-dlp search/lookup and as playback fallback (empty to skip)")
-		sink      = flag.String("sink", "@DEFAULT_AUDIO_SINK@", "wpctl target for volume control")
-		eqDir     = flag.String("eq-dir", filepath.Join(home, ".local/share/easyeffects/output"), "EasyEffects output preset directory")
-		dataDir   = flag.String("data", filepath.Join(home, ".local/share/youbejam"), "where state is saved")
-		token     = flag.String("token", "", "host token (default: random)")
-		debug     = flag.Bool("debug", false, "verbose logging")
-		mpvArgs   = flag.String("mpv-args", "", "extra mpv arguments, space separated (e.g. \"--fs --screen=1\")")
-		lyricsOn  = flag.Bool("lyrics", true, "fetch song lyrics from lrclib.net (sends artist, title and duration of the playing song)")
-		bpmOn     = flag.Bool("bpm", true, "detect track tempos (needs ffmpeg) to beat-match crossfades")
-		soundOn   = flag.Bool("soundboard", true, "soundboard: effects from myinstants.com played on the host (downloads mp3 files; needs pw-play or mpv)")
-		vizOn     = flag.Bool("viz", true, "send audio levels (captured from the host output with pw-record) so client backgrounds move with the music")
-		waveOn    = flag.Bool("waveform", true, "draw the seek bar from the song's audio (needs ffmpeg)")
-		barsOn    = flag.Bool("spectrum", true, "draw the bar visualizer from the song's audio (needs ffmpeg)")
-		djOn      = flag.Bool("djeq", true, "DJ EQ: low/mid/high knobs as ffmpeg filters on the mpv decks (music only)")
+		addr        = flag.String("addr", "0.0.0.0:8765", "listen address")
+		tlsCert     = flag.String("tls-cert", "", "TLS certificate file: serve https (browsers only install the app and run its service worker on https or localhost)")
+		tlsKey      = flag.String("tls-key", "", "TLS private key file (with -tls-cert)")
+		behindProxy = flag.Bool("behind-proxy", false, "a tunnel or reverse proxy (cloudflared, ngrok, nginx, a hosting platform) forwards the traffic: clients are told apart by the proxy's forwarding header and only this laptop (or the host token) is the host")
+		origins     = flag.String("origins", os.Getenv("YOUBEJAM_ORIGINS"), "extra hosts allowed to open the WebSocket and read /api (or env YOUBEJAM_ORIGINS), comma separated (e.g. \"jam.example.com\"); the host a request was made to is always allowed")
+		ytAPIKey    = flag.String("yt-api-key", os.Getenv("YOUTUBE_API_KEY"), "YouTube Data API v3 key (or env YOUTUBE_API_KEY): search and song info go through the official API first, yt-dlp only when it fails or its daily quota is spent. For servers whose address YouTube blocks for yt-dlp")
+		headless    = flag.Bool("headless", false, "no host: no mpv and no sound on this machine; the room clock runs here (virtual player) and every guest listens on their own device. For an always-on server (VPS, container)")
+		video       = flag.Bool("video", false, "show the video in an mpv window on the host (with crossfade each track change opens a new window)")
+		maxHeight   = flag.Int("max-height", 720, "max video height mpv fetches")
+		ytdlPath    = flag.String("ytdlp", "", "path to yt-dlp (default: search PATH and ~/.local/bin)")
+		jsRuntime   = flag.String("js-runtime", "node", "JS runtime for yt-dlp search/lookup and as playback fallback (empty to skip)")
+		sink        = flag.String("sink", "@DEFAULT_AUDIO_SINK@", "wpctl target for volume control")
+		eqDir       = flag.String("eq-dir", filepath.Join(home, ".local/share/easyeffects/output"), "EasyEffects output preset directory")
+		dataDir     = flag.String("data", filepath.Join(home, ".local/share/youbejam"), "where state is saved")
+		token       = flag.String("token", os.Getenv("YOUBEJAM_TOKEN"), "host token (or env YOUBEJAM_TOKEN; default: random)")
+		debug       = flag.Bool("debug", false, "verbose logging")
+		mpvArgs     = flag.String("mpv-args", "", "extra mpv arguments, space separated (e.g. \"--fs --screen=1\")")
+		lyricsOn    = flag.Bool("lyrics", true, "fetch song lyrics from lrclib.net (sends artist, title and duration of the playing song)")
+		bpmOn       = flag.Bool("bpm", true, "detect track tempos (needs ffmpeg) to beat-match crossfades")
+		soundOn     = flag.Bool("soundboard", true, "soundboard: effects from myinstants.com played on the host (downloads mp3 files; needs pw-play or mpv)")
+		vizOn       = flag.Bool("viz", true, "send audio levels (captured from the host output with pw-record) so client backgrounds move with the music")
+		waveOn      = flag.Bool("waveform", true, "draw the seek bar from the song's audio (needs ffmpeg)")
+		barsOn      = flag.Bool("spectrum", true, "draw the bar visualizer from the song's audio (needs ffmpeg)")
+		djOn        = flag.Bool("djeq", true, "DJ EQ: low/mid/high knobs as ffmpeg filters on the mpv decks (music only)")
 	)
 	flag.Parse()
+	if *headless {
+		// no host machine: nothing to play, mix, capture or analyse here
+		// (analysis downloads whole songs: off unless asked for)
+		set := map[string]bool{}
+		flag.Visit(func(f *flag.Flag) { set[f.Name] = true })
+		*video, *djOn, *vizOn, *soundOn = false, false, false, false
+		for name, p := range map[string]*bool{"bpm": bpmOn, "waveform": waveOn, "spectrum": barsOn} {
+			if !set[name] {
+				*p = false
+			}
+		}
+	}
 
 	level := slog.LevelInfo
 	if *debug {
@@ -72,7 +92,7 @@ func main() {
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level}))
 	slog.SetDefault(log)
 
-	if err := run(log, *addr, *video, *maxHeight, *ytdlPath, *jsRuntime, *sink, *eqDir, *dataDir, *token, strings.Fields(*mpvArgs), *lyricsOn, *bpmOn, *vizOn, *soundOn, *djOn, *waveOn, *barsOn); err != nil {
+	if err := run(log, *addr, *video, *maxHeight, *ytdlPath, *jsRuntime, *sink, *eqDir, *dataDir, *token, strings.Fields(*mpvArgs), *lyricsOn, *bpmOn, *vizOn, *soundOn, *djOn, *waveOn, *barsOn, *tlsCert, *tlsKey, *behindProxy, strings.Split(*origins, ","), *headless, *ytAPIKey); err != nil {
 		log.Error("fatal", "err", err)
 		os.Exit(1)
 	}
@@ -93,13 +113,13 @@ func findYtdlp(flagPath string) (string, error) {
 	return "", errors.New("yt-dlp tidak ditemukan; pasang atau pakai -ytdlp")
 }
 
-func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsRuntime, sink, eqDir, dataDir, token string, mpvArgs []string, lyricsOn, bpmOn, vizOn, soundOn, djOn, waveOn, barsOn bool) error {
+func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsRuntime, sink, eqDir, dataDir, token string, mpvArgs []string, lyricsOn, bpmOn, vizOn, soundOn, djOn, waveOn, barsOn bool, tlsCert, tlsKey string, behindProxy bool, origins []string, headless bool, ytAPIKey string) error {
 	ytdlPath, err := findYtdlp(ytdlFlag)
 	if err != nil {
 		return err
 	}
-	if _, err := exec.LookPath("mpv"); err != nil {
-		return errors.New("mpv tidak ditemukan")
+	if _, err := exec.LookPath("mpv"); err != nil && !headless {
+		return errors.New("mpv tidak ditemukan (pakai -headless untuk server tanpa suara)")
 	}
 	if token == "" {
 		b := make([]byte, 8)
@@ -112,6 +132,13 @@ func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsR
 	}
 
 	// Bind before starting mpv so a busy port doesn't leave mpv behind.
+	if (tlsCert == "") != (tlsKey == "") {
+		return errors.New("-tls-cert dan -tls-key harus dipakai bersama")
+	}
+	scheme := "http"
+	if tlsCert != "" {
+		scheme = "https"
+	}
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
 		return fmt.Errorf("%w (port dipakai program lain? coba -addr 0.0.0.0:8766)", err)
@@ -132,8 +159,12 @@ func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsR
 	}
 	// Two mpv decks: one plays, the other preloads the next item so the two
 	// can be crossfaded.
-	var decks [2]*player.MPV
+	var decks [2]player.Deck
 	for i := range decks {
+		if headless {
+			decks[i] = player.NewVirtual()
+			continue
+		}
 		decks[i] = player.New(player.Options{
 			Socket:     filepath.Join(runtimeDir, fmt.Sprintf("youbejam-mpv-%s-%c.sock", port, 'a'+i)),
 			Video:      video,
@@ -150,6 +181,10 @@ func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsR
 	}
 
 	yt := ytdlp.New(ytdlPath, jsRuntime)
+	if ytAPIKey != "" {
+		yt.SetAPI(ytapi.New(ytAPIKey, log))
+		log.Info("search and song info use the YouTube Data API first, yt-dlp as fallback")
+	}
 	var bpmSvc *bpm.Service
 	if bpmOn {
 		if ff, err := exec.LookPath("ffmpeg"); err == nil {
@@ -238,6 +273,7 @@ func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsR
 
 	rm := room.New(ctx, room.Config{
 		Players:          decks,
+		Headless:         headless,
 		Video:            video,
 		Yt:               yt,
 		BPM:              bpmSvc,
@@ -256,6 +292,8 @@ func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsR
 		Build:            web.BuildID(),
 	})
 	h := hub.New(rm, token, log)
+	h.SetProxy(behindProxy)
+	h.SetOrigins(slices.DeleteFunc(origins, func(o string) bool { return strings.TrimSpace(o) == "" }))
 	rm.SetBroadcaster(h)
 
 	for _, d := range decks {
@@ -277,7 +315,7 @@ func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsR
 	mux := http.NewServeMux()
 	mux.Handle("/ws", h)
 	mux.HandleFunc("/api/info", func(w http.ResponseWriter, r *http.Request) {
-		info := map[string]any{"urls": lanURLs(port), "lyrics": lyricsOn, "viz": vizOn, "soundboard": soundOn, "spectrum": specSvc != nil}
+		info := map[string]any{"urls": lanURLs(scheme, port), "lyrics": lyricsOn, "viz": vizOn, "soundboard": soundOn, "spectrum": specSvc != nil}
 		if h.IsHost(r) {
 			info["hostToken"] = token
 		}
@@ -356,7 +394,7 @@ func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsR
 				http.Error(w, "kata kunci terlalu panjang", http.StatusBadRequest)
 				return
 			}
-			if !searchGate.allow(r.RemoteAddr) {
+			if !searchGate.allow(h.ClientIP(r)) {
 				http.Error(w, "terlalu cepat", http.StatusTooManyRequests)
 				return
 			}
@@ -488,14 +526,17 @@ func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsR
 	})
 	mux.Handle("/", spa(web.FS()))
 
-	srv := &http.Server{Addr: addr, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
+	srv := &http.Server{Addr: addr, Handler: withCORS(mux, h), ReadHeaderTimeout: 10 * time.Second}
 	fmt.Println()
 	fmt.Println("  Yoube Jam jalan!")
-	for _, u := range lanURLs(port) {
+	if headless {
+		fmt.Println("  Headless: tidak ada suara di sini, setiap tamu mendengar di perangkatnya.")
+	}
+	for _, u := range lanURLs(scheme, port) {
 		fmt.Printf("  Buka di HP:   %s\n", u)
 	}
-	fmt.Printf("  Host (laptop ini): http://localhost:%s\n", port)
-	if urls := lanURLs(port); len(urls) > 0 {
+	fmt.Printf("  Host (laptop ini): %s://localhost:%s\n", scheme, port)
+	if urls := lanURLs(scheme, port); len(urls) > 0 {
 		fmt.Printf("  Host dari device lain: %s/?token=%s\n", urls[0], token)
 	}
 	fmt.Println()
@@ -506,7 +547,12 @@ func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsR
 		defer cancel()
 		_ = srv.Shutdown(sctx)
 	}()
-	if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
+	if tlsCert != "" {
+		err = srv.ServeTLS(ln, tlsCert, tlsKey)
+	} else {
+		err = srv.Serve(ln)
+	}
+	if err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
 	time.Sleep(200 * time.Millisecond) // let the room save state
@@ -522,6 +568,12 @@ func spa(fsys fs.FS) http.Handler {
 			if _, err := fs.Stat(fsys, p); err == nil {
 				if strings.HasPrefix(p, "assets/") {
 					w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+				} else if p == "sw.js" || p == "manifest.webmanifest" {
+					// the browser must see a new service worker / manifest at once
+					w.Header().Set("Cache-Control", "no-cache")
+					if p == "manifest.webmanifest" {
+						w.Header().Set("Content-Type", "application/manifest+json")
+					}
 				}
 				files.ServeHTTP(w, r)
 				return
@@ -533,7 +585,7 @@ func spa(fsys fs.FS) http.Handler {
 }
 
 // lanURLs lists http URLs for this machine's private IPv4 addresses.
-func lanURLs(port string) []string {
+func lanURLs(scheme, port string) []string {
 	var out []string
 	ifaces, _ := net.Interfaces()
 	for _, ifc := range ifaces {
@@ -555,7 +607,7 @@ func lanURLs(port string) []string {
 			if ip == nil || !ip.IsPrivate() {
 				continue
 			}
-			out = append(out, fmt.Sprintf("http://%s:%s", ip, port))
+			out = append(out, fmt.Sprintf("%s://%s:%s", scheme, ip, port))
 		}
 	}
 	return out
@@ -566,6 +618,26 @@ func retryOpts(jsRuntime string) string {
 		return ""
 	}
 	return "ytdl-raw-options-append=js-runtimes=" + jsRuntime
+}
+
+// withCORS lets pages served from the hosts listed with -origins (the app on a
+// CDN) read /api responses. Other origins get no CORS headers, so a browser
+// keeps their scripts from reading anything. Requests carry no cookies.
+func withCORS(next http.Handler, h *hub.Hub) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if o := r.Header.Get("Origin"); o != "" && strings.HasPrefix(r.URL.Path, "/api/") && h.OriginAllowed(o) {
+			w.Header().Add("Vary", "Origin")
+			w.Header().Set("Access-Control-Allow-Origin", o)
+			if r.Method == http.MethodOptions {
+				w.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")
+				w.Header().Set("Access-Control-Allow-Headers", "Range, Content-Type")
+				w.Header().Set("Access-Control-Max-Age", "600")
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // ipGate lets one request per gap through for each client IP.
@@ -579,11 +651,7 @@ func newIPGate(gap time.Duration) *ipGate {
 	return &ipGate{gap: gap, last: map[string]time.Time{}}
 }
 
-func (g *ipGate) allow(remoteAddr string) bool {
-	ip, _, err := net.SplitHostPort(remoteAddr)
-	if err != nil {
-		ip = remoteAddr
-	}
+func (g *ipGate) allow(ip string) bool {
 	now := time.Now()
 	g.mu.Lock()
 	defer g.mu.Unlock()

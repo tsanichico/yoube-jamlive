@@ -34,10 +34,13 @@ type Broadcaster interface {
 }
 
 type Config struct {
-	// Players are the two mpv decks used for crossfading.
-	Players [2]*player.MPV
-	Video   bool // mpv shows video in a window
-	Yt      *ytdlp.Client
+	// Players are the two decks used for crossfading (mpv, or Virtual ones
+	// when the server has no sound and every guest listens on their own device).
+	Players [2]player.Deck
+	// Headless: no player makes sound; see State.Headless.
+	Headless bool
+	Video    bool // mpv shows video in a window
+	Yt       *ytdlp.Client
 	// BPM detects track tempos for BPM-synced crossfades; nil = off.
 	BPM    *bpm.Service
 	Volume *audio.Volume
@@ -78,6 +81,13 @@ const historyMax = 50
 
 // soundGap is the shortest time between two soundboard presses of one client.
 const soundGap = 300 * time.Millisecond
+
+// searchGap is the shortest time between two searches or channel lookups of
+// one client (each starts yt-dlp on the host; the UI debounces at 450 ms).
+var searchGap = 300 * time.Millisecond
+
+// maxQueue caps the queue: every queued song is analysed (tempo) by the host.
+const maxQueue = 300
 
 // lyricsGap is the shortest time between two lyrics choices of one client.
 const lyricsGap = time.Second
@@ -132,6 +142,8 @@ type Room struct {
 	// chat is the in-memory message history, see chat.go.
 	chat   []ChatMessage
 	chatAt map[string]time.Time // last chat message per client
+	// searchAt is the last search / channel lookup per client.
+	searchAt map[string]time.Time
 
 	// focus is whether each client's window has focus. Host-only, so it is
 	// kept out of State; a client that has not reported yet is absent.
@@ -157,6 +169,7 @@ func New(ctx context.Context, cfg Config) *Room {
 		lyricsAt: map[string]time.Time{},
 		offsetAt: map[string]time.Time{},
 		chatAt:   map[string]time.Time{},
+		searchAt: map[string]time.Time{},
 		focus:    map[string]bool{},
 		fade:     fade{out: -1},
 		gainAct:  1,
@@ -165,7 +178,11 @@ func New(ctx context.Context, cfg Config) *Room {
 		r.decks[i] = &deck{p: p, speed: 1}
 	}
 	r.st.Crossfade = crossfadeDefault
+	r.st.Headless = cfg.Headless
 	r.st.BPMSync = true
+	if cfg.Headless {
+		r.st.Crossfade, r.st.BPMSync = 0, false
+	}
 	r.st.DJ = flatDJ(cfg.DJ)
 	r.st.Status = StatusIdle
 	r.st.Queue = []Item{}
@@ -220,6 +237,7 @@ func (r *Room) Leave(clientID string) {
 		delete(r.lyricsAt, clientID)
 		delete(r.offsetAt, clientID)
 		delete(r.chatAt, clientID)
+		delete(r.searchAt, clientID)
 		_, reported := r.focus[clientID]
 		delete(r.focus, clientID)
 		r.st.Members = slices.DeleteFunc(slices.Clone(r.st.Members), func(m Member) bool { return m.ID == clientID })
@@ -462,6 +480,9 @@ func (r *Room) restore() {
 	r.st.Locks = p.Locks
 	if p.Crossfade != nil {
 		r.st.Crossfade = max(0, min(crossfadeMax, *p.Crossfade))
+		if r.cfg.Headless {
+			r.st.Crossfade = 0
+		}
 	}
 	if p.BPMSync != nil {
 		r.st.BPMSync = *p.BPMSync
@@ -624,7 +645,7 @@ func (r *Room) load(it Item, start float64, paused bool, extra string) error {
 		return fmt.Errorf("player belum siap: %v", player.ErrNotConnected)
 	}
 	r.showVideo(r.act, false)
-	id, err := d.p.Load(ytURL(it.VideoID), start, paused, extra)
+	id, err := loadItem(d, it, start, paused, extra)
 	if err != nil {
 		d.loading = false
 		return fmt.Errorf("player belum siap: %v", err)
@@ -743,7 +764,7 @@ func (r *Room) onMpv(i int, ev player.Event) {
 		if i == r.act {
 			r.tempo = tempo{}
 		}
-		r.log.Info("mpv ready", "deck", i)
+		r.log.Info("player ready", "deck", i)
 	case "start-file", "seek":
 		// a new file rebuilds the DJ EQ filter graph once its audio starts,
 		// and so does every seek (mpv recreates lavfi graphs at their initial
@@ -1037,6 +1058,11 @@ func (r *Room) handle(clientID string, env Envelope) (err error) {
 		if err != nil {
 			return err
 		}
+		if r.searchTooFast(clientID) {
+			r.out.Send(clientID, Encode("searchResult", map[string]any{"reqId": p.ReqID, "items": []ytdlp.Video{},
+				"more": false, "error": "terlalu cepat, tunggu sebentar"}))
+			return nil
+		}
 		offset := max(p.Offset, 0)
 		_, isList := ytdlp.ParsePlaylistID(p.Q)
 		if offset >= searchMax || (offset > 0 && isList) {
@@ -1107,6 +1133,11 @@ func (r *Room) handle(clientID string, env Envelope) (err error) {
 		if err != nil {
 			return err
 		}
+		if r.searchTooFast(clientID) {
+			r.out.Send(clientID, Encode("searchResult", map[string]any{"reqId": p.ReqID, "items": []ytdlp.Video{},
+				"more": false, "error": "terlalu cepat, tunggu sebentar"}))
+			return nil
+		}
 		// ref is a channel id, or a pasted link to a channel page
 		id, handle, ok := ytdlp.ParseChannelRef(p.Ref)
 		if !ok {
@@ -1164,6 +1195,9 @@ func (r *Room) handle(clientID string, env Envelope) (err error) {
 		}()
 
 	case "queue.add":
+		if len(r.st.Queue) >= maxQueue {
+			return fmt.Errorf("antrean penuh (%d lagu)", maxQueue)
+		}
 		p, err := decode[struct {
 			Input     string  `json:"input"`
 			VideoID   string  `json:"videoId"`
@@ -1207,6 +1241,9 @@ func (r *Room) handle(clientID string, env Envelope) (err error) {
 		}()
 
 	case "queue.addMany":
+		if len(r.st.Queue) >= maxQueue {
+			return fmt.Errorf("antrean penuh (%d lagu)", maxQueue)
+		}
 		type addReq struct {
 			VideoID   string  `json:"videoId"`
 			Title     string  `json:"title"`
@@ -1331,6 +1368,9 @@ func (r *Room) handle(clientID string, env Envelope) (err error) {
 		if err != nil {
 			return err
 		}
+		if r.cfg.Headless {
+			return fmt.Errorf("crossfade butuh host dengan speaker; room ini tidak punya")
+		}
 		r.st.Crossfade = max(0, min(crossfadeMax, p.Seconds))
 		r.mark("crossfade")
 		if r.st.Crossfade == 0 {
@@ -1341,6 +1381,9 @@ func (r *Room) handle(clientID string, env Envelope) (err error) {
 		p, err := decode[struct{ On bool }](env.Payload)
 		if err != nil {
 			return err
+		}
+		if r.cfg.Headless {
+			return fmt.Errorf("BPM sync butuh host dengan speaker; room ini tidak punya")
 		}
 		r.st.BPMSync = p.On
 		r.mark("bpmSync")
@@ -1724,6 +1767,16 @@ func cleanUploaded(sec int64) int64 {
 	return sec
 }
 
+// searchTooFast reports whether this client searched less than searchGap ago;
+// otherwise it records this search.
+func (r *Room) searchTooFast(clientID string) bool {
+	if time.Since(r.searchAt[clientID]) < searchGap {
+		return true
+	}
+	r.searchAt[clientID] = time.Now()
+	return false
+}
+
 func (r *Room) addItem(clientID string, it Item, next bool) {
 	if r.enqueue(clientID, []Item{it}, next) {
 		return // started playing right away
@@ -1734,6 +1787,12 @@ func (r *Room) addItem(clientID string, it Item, next bool) {
 // enqueue assigns ids and adds items in order. If nothing is playing, the
 // first item starts right away (reported true when that was the only item).
 func (r *Room) enqueue(clientID string, items []Item, next bool) bool {
+	if free := maxQueue - len(r.st.Queue); free < len(items) {
+		if free <= 0 {
+			return true // full: the commands check this first and tell the sender
+		}
+		items = items[:free]
+	}
 	for i := range items {
 		items[i].ID = newID()
 	}

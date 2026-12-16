@@ -112,6 +112,7 @@ export interface State {
   voteMode: boolean // guests' playback commands go through a vote
   vote: Vote | null
   christmas: boolean // room-wide Christmas theme (host switch)
+  headless: boolean // the server has no sound of its own: every guest listens on their own device (no crossfade, BPM sync, host volume or EQ)
 }
 
 export interface Video {
