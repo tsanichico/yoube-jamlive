@@ -46,7 +46,7 @@ import (
 func main() {
 	home, _ := os.UserHomeDir()
 	var (
-		addr        = flag.String("addr", "0.0.0.0:8765", "listen address")
+		addr        = flag.String("addr", defaultAddr(), "listen address (default 0.0.0.0:8765, or 0.0.0.0:$PORT when the platform sets PORT)")
 		tlsCert     = flag.String("tls-cert", "", "TLS certificate file: serve https (browsers only install the app and run its service worker on https or localhost)")
 		tlsKey      = flag.String("tls-key", "", "TLS private key file (with -tls-cert)")
 		behindProxy = flag.Bool("behind-proxy", false, "a tunnel or reverse proxy (cloudflared, ngrok, nginx, a hosting platform) forwards the traffic: clients are told apart by the proxy's forwarding header and only this laptop (or the host token) is the host")
@@ -96,6 +96,15 @@ func main() {
 		log.Error("fatal", "err", err)
 		os.Exit(1)
 	}
+}
+
+// defaultAddr is where to listen without -addr: hosting platforms (Railway,
+// Render, Fly) hand the port in $PORT.
+func defaultAddr() string {
+	if p := os.Getenv("PORT"); p != "" {
+		return "0.0.0.0:" + p
+	}
+	return "0.0.0.0:8765"
 }
 
 func findYtdlp(flagPath string) (string, error) {

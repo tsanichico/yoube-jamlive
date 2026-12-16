@@ -74,6 +74,17 @@ docker run -p 8080:8080 -v youbejam-data:/data \
   -e YOUBEJAM_TOKEN=<token admin> -e YOUTUBE_API_KEY=<kunci, opsional> youbejam
 ```
 
+**Fly.io** (`fly.toml` sudah ada; satu mesin selalu nyala, state room di memorinya, jangan di-scale lebih dari 1):
+
+```bash
+fly launch --no-deploy --copy-config        # pilih nama app unik, ganti `app` di fly.toml
+fly volumes create youbejam_data --size 1 --region sin
+fly secrets set YOUBEJAM_TOKEN=<token admin> YOUTUBE_API_KEY=<opsional> YOUBEJAM_ORIGINS=<domain vercel>
+fly deploy
+```
+
+**Railway / Render** (deploy langsung dari repo GitHub): pilih Dockerfile `deploy/Dockerfile` (Render: Dockerfile Path), isi env `YOUBEJAM_TOKEN`, `YOUTUBE_API_KEY`, `YOUBEJAM_ORIGINS`, dan pasang volume di `/data` agar antrean dan pilihan lirik tidak hilang saat restart. Port dibaca dari `$PORT`. Tier gratis yang tidur saat sepi (Render) memutus room, pakai yang selalu nyala. Isi `YOUBEJAM_TOKEN`: tanpa itu token admin acak setiap restart.
+
 Taruh di belakang https (platform biasanya sudah). Tidak ada host otomatis: admin (kick, kunci, tema) hanya yang membuka `https://<domain>/?token=<YOUBEJAM_TOKEN>`. Bila halaman di Vercel, tambahkan `-e YOUBEJAM_ORIGINS=<domain vercel>` dan `VITE_BACKEND_URL` di Vercel (bagian di bawah).
 
 Pencarian: YouTube sering memblokir IP datacenter untuk yt-dlp. Dengan `YOUTUBE_API_KEY` (Google Cloud Console, aktifkan YouTube Data API v3), pencarian, info lagu dan playlist lewat API resmi dulu; yt-dlp hanya bila API gagal atau kuota harian habis (cek ulang tiap jam). Kuota gratis 10.000 unit/hari: satu pencarian 100 unit (hasilnya, sampai 50 lagu, dipakai untuk semua halaman dan disimpan 10 menit), info satu lagu 1 unit. Daftar playlist/channel di hasil pencarian dan halaman channel tetap lewat yt-dlp.

@@ -36,5 +36,7 @@ RUN apt-get update \
  && apt-get purge -y curl && apt-get autoremove -y && rm -rf /var/lib/apt/lists/*
 COPY --from=server /out/youbejam /usr/local/bin/youbejam
 VOLUME /data
+# the platform may set PORT itself; 8080 otherwise
+ENV PORT=8080
 EXPOSE 8080
-ENTRYPOINT ["youbejam", "-headless", "-behind-proxy", "-addr", "0.0.0.0:8080", "-data", "/data"]
+ENTRYPOINT ["youbejam", "-headless", "-behind-proxy", "-data", "/data"]
