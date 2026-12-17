@@ -96,7 +96,7 @@ const skeleton = ['w-4/5', 'w-3/5', 'w-11/12', 'w-2/3', 'w-3/4']
 <template>
   <div
     role="region"
-    aria-label="Lirik"
+    aria-label="Lyrics"
     data-no-drag
     class="overflow-hidden"
     :class="
@@ -130,7 +130,7 @@ const skeleton = ['w-4/5', 'w-3/5', 'w-11/12', 'w-2/3', 'w-3/4']
         ]"
         :aria-current="i === activeIndex ? 'true' : undefined"
         :aria-disabled="!canTap"
-        :aria-description="syncing ? 'Ketuk saat baris ini dinyanyikan' : undefined"
+        :aria-description="syncing ? 'Tap when this line is sung' : undefined"
         :tabindex="canTap ? 0 : -1"
         @click="tap(l.t)"
       >
@@ -159,7 +159,7 @@ const skeleton = ['w-4/5', 'w-3/5', 'w-11/12', 'w-2/3', 'w-3/4']
       class="flex flex-col justify-center gap-4 px-6"
       :class="docked ? 'min-h-0 flex-1' : 'h-full'"
       aria-busy="true"
-      aria-label="Memuat lirik"
+      aria-label="Loading lyrics"
     >
       <span
         v-for="(w, i) in skeleton"
@@ -178,15 +178,15 @@ const skeleton = ['w-4/5', 'w-3/5', 'w-11/12', 'w-2/3', 'w-3/4']
     >
       <Icon name="lyrics" :size="28" class="text-muted" />
       <p class="text-[17px] font-semibold">
-        {{ status === 'idle' ? 'Belum ada lagu' : source === 'none' ? 'Ditandai tanpa lirik' : 'Lirik tidak ditemukan' }}
+        {{ status === 'idle' ? 'No song yet' : source === 'none' ? 'Marked as having no lyrics' : 'Lyrics not found' }}
       </p>
       <p class="max-w-[28ch] text-[13px] text-muted">
         {{
           status === 'idle'
-            ? 'Putar lagu dulu untuk melihat liriknya.'
+            ? 'Play a song first to see its lyrics.'
             : source === 'none'
-              ? 'Seseorang di room menandai lagu ini tanpa lirik.'
-              : 'Lagu ini belum ada di LRCLIB, atau judul videonya terlalu berbeda.'
+              ? 'Someone in the room marked this song as having no lyrics.'
+              : 'This song is not on LRCLIB yet, or the video title is too different.'
         }}
       </p>
       <button
@@ -195,7 +195,7 @@ const skeleton = ['w-4/5', 'w-3/5', 'w-11/12', 'w-2/3', 'w-3/4']
         @click="pickerOpen = true"
       >
         <Icon name="search" :size="16" />
-        Cari lirik sendiri
+        Search for lyrics yourself
       </button>
     </div>
 
@@ -205,7 +205,7 @@ const skeleton = ['w-4/5', 'w-3/5', 'w-11/12', 'w-2/3', 'w-3/4']
       class="flex h-8 items-center rounded-full bg-white/[0.07] px-3 text-[12px] font-medium text-fg shadow-[inset_0_0_0_0.5px_rgb(255_255_255/0.1)]"
       :class="docked ? 'order-first mx-2 mt-2 shrink-0 self-start' : 'absolute left-3 top-3 max-w-[calc(100%-5rem)]'"
     >
-      Ketuk baris yang sedang dinyanyikan
+      Tap the line being sung
     </p>
 
     <!-- top-left: change the room's lyrics, sync them, plain-only note -->
@@ -219,21 +219,21 @@ const skeleton = ['w-4/5', 'w-3/5', 'w-11/12', 'w-2/3', 'w-3/4']
         v-if="canChange"
         class="press flex h-11 items-center gap-1.5 rounded-full pl-3 pr-4 text-[13px] font-medium"
         :class="docked ? 'text-muted hover:bg-white/10 hover:text-fg' : 'glass-clear text-fg hover:bg-white/[0.12]'"
-        :title="source === 'manual' ? 'Dipilih manual: ' + artist + ' – ' + track : 'Lirik salah? Pilih yang benar'"
+        :title="source === 'manual' ? 'Picked manually: ' + artist + ' – ' + track : 'Wrong lyrics? Pick the right ones'"
         @click="pickerOpen = true"
       >
         <Icon name="edit" :size="16" />
-        Ganti lirik
+        Change lyrics
       </button>
       <button
         v-if="canSync"
         class="press flex h-11 items-center gap-1.5 rounded-full pl-3 pr-4 text-[13px] font-medium"
         :class="docked ? 'text-muted hover:bg-white/10 hover:text-fg' : 'glass-clear text-fg hover:bg-white/[0.12]'"
-        :title="offset ? 'Timing lirik digeser ' + fmtOffset(offset) : 'Baris yang menyala tidak pas? Geser timing-nya'"
+        :title="offset ? 'Lyrics timing shifted ' + fmtOffset(offset) : 'Highlighted line off? Shift the timing'"
         @click="sync.open()"
       >
         <Icon name="timer" :size="16" />
-        Sinkron
+        Sync
         <span v-if="offset" class="tabular-nums text-muted">{{ fmtOffset(offset) }}</span>
       </button>
       <span
@@ -241,7 +241,7 @@ const skeleton = ['w-4/5', 'w-3/5', 'w-11/12', 'w-2/3', 'w-3/4']
         class="flex h-8 items-center rounded-full px-3 text-[12px] font-medium text-muted"
         :class="docked ? '' : 'fill-glass'"
       >
-        Tanpa penanda waktu
+        No timestamps
       </span>
     </div>
 

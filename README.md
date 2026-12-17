@@ -36,6 +36,59 @@ Flag berguna:
 | `-eq-dir` | `~/.local/share/easyeffects/output` | folder preset EasyEffects |
 | `-data` | `~/.local/share/youbejam` | lokasi `state.json` (antrian disimpan) |
 | `-token` | acak | token host untuk device lain (`/?token=...`) |
+| `-headless` | mati | tanpa host: tanpa mpv dan tanpa suara di mesin ini; jam room jalan di server, tiap pengguna mendengar di perangkatnya (lihat bagian Tanpa host) |
+| `-yt-api-key` | env `YOUTUBE_API_KEY` | kunci YouTube Data API v3: pencarian dan info lagu lewat API resmi dulu, yt-dlp bila gagal atau kuota habis |
+| `-behind-proxy` | mati | ada tunnel/reverse proxy di laptop ini (lihat bagian Akses publik) |
+| `-origins` | kosong | host tambahan yang boleh membuka WebSocket (pisah koma) |
+| `-tls-cert`, `-tls-key` | kosong | sajikan https (perlu untuk install app di Android, lihat bagian PWA) |
+
+## Install sebagai app (PWA)
+
+Buka link di HP, lalu **Add to Home Screen** (iPhone, Safari) atau **Install app** (Android, Chrome). Dari ikon itu app terbuka layar penuh. Dengan "Dengar di sini" menyala, suara jalan terus saat app ditutup atau layar dikunci, dengan kontrol play/pause/next di lock screen (setelan "Keep playing in the background", otomatis nyala di app terpasang). Suara di host (mpv) memang tidak bergantung pada HP.
+
+Browser hanya memasang app dan menjalankan service worker lewat **https** atau `localhost`. Lewat `http://192.168.x.x` iPhone tetap bisa Add to Home Screen, tapi Android hanya membuat pintasan biasa. Pilihan untuk Android:
+
+- Chrome di HP: buka `chrome://flags/#unsafely-treat-insecure-origin-as-secure`, isi `http://<ip-laptop>:8765`, aktifkan, restart Chrome.
+- Atau jalankan dengan sertifikat yang dipercaya HP (mis. dari [mkcert](https://github.com/FiloSottile/mkcert): `mkcert -install`, `mkcert <ip-laptop>`, pasang root CA-nya di HP): `./bin/youbejam -tls-cert <ip>.pem -tls-key <ip>-key.pem`.
+
+## Akses publik (di luar WiFi)
+
+Pakai tunnel supaya tanpa buka port router dan dapat https (PWA langsung bisa dipasang di Android):
+
+```bash
+./bin/youbejam -behind-proxy
+cloudflared tunnel --url http://localhost:8765   # beri URL https://xxxx.trycloudflare.com
+```
+
+**Selalu pakai `-behind-proxy` bila ada tunnel.** Tanpa itu semua pengunjung tampak datang dari `127.0.0.1` dan dianggap host. Dengan flag itu, IP klien diambil dari `CF-Connecting-IP` (atau entri terakhir `X-Forwarded-For`), dan hanya browser di laptop (buka lewat `http://localhost:8765`) atau yang memakai token (`/?token=...`) yang jadi host. Token ada di log saat start; jangan dibagikan.
+
+Batas yang berlaku: WebSocket hanya menerima Origin dari host yang sama (tambah dengan `-origins`), maksimal 30 pesan/detik per klien, search dan channel minimal 300 ms per klien, antrean maksimal 300 lagu. Audio tetap keluar dari speaker laptop; "Dengar di sini" memakai upload laptop.
+
+## Tanpa host (server selalu nyala)
+
+Supaya pengguna tidak perlu menunggu laptop host: jalankan server di VPS/Fly.io/Railway dengan `-headless`. Tidak ada mpv dan tidak ada suara di server; jam room (antrean, posisi lagu, pindah lagu otomatis) jalan di server, dan setiap orang mendengar lewat "Listen here" di perangkatnya (di mode ini otomatis menyala pada sentuhan pertama). Crossfade, BPM sync, volume host, EQ dan tab Audio tidak ada.
+
+```bash
+docker build -t youbejam .
+docker run -p 8080:8080 -v youbejam-data:/data \
+  -e YOUBEJAM_TOKEN=<token admin> -e YOUTUBE_API_KEY=<kunci, opsional> youbejam
+```
+
+Taruh di belakang https (platform biasanya sudah). Tidak ada host otomatis: admin (kick, kunci, tema) hanya yang membuka `https://<domain>/?token=<YOUBEJAM_TOKEN>`. Bila halaman di Vercel, tambahkan `-e YOUBEJAM_ORIGINS=<domain vercel>` dan `VITE_BACKEND_URL` di Vercel (bagian di bawah).
+
+Pencarian: YouTube sering memblokir IP datacenter untuk yt-dlp. Dengan `YOUTUBE_API_KEY` (Google Cloud Console, aktifkan YouTube Data API v3), pencarian, info lagu dan playlist lewat API resmi dulu; yt-dlp hanya bila API gagal atau kuota harian habis (cek ulang tiap jam). Kuota gratis 10.000 unit/hari: satu pencarian 100 unit (hasilnya, sampai 50 lagu, dipakai untuk semua halaman dan disimpan 10 menit), info satu lagu 1 unit. Daftar playlist/channel di hasil pencarian dan halaman channel tetap lewat yt-dlp.
+
+Catatan: room terus berjalan walau tidak ada yang terhubung (antrean habis sendiri). "Keep playing in the background" dan lagu yang tidak bisa di-embed memakai `/api/audio`, yang mengunduh lewat yt-dlp di server.
+
+## Frontend di Vercel (domain sendiri)
+
+Server Go tetap jalan di laptop (atau server) dengan tunnel; yang di Vercel hanya halaman statisnya.
+
+1. Vercel: import repo, **Root Directory = `web`** (`web/vercel.json` mengatur build dan header). Isi env `VITE_BACKEND_URL=https://<url-tunnel-atau-server>` lalu deploy, pasang domain.
+2. Server: `./bin/youbejam -behind-proxy -origins jam.contoh.com` (domain Vercel persis, tanpa wildcard luas seperti `*.vercel.app`: siapa pun di domain itu bisa memakai server Anda).
+3. URL tunnel cepat (`trycloudflare.com`) berubah tiap start: buka `https://jam.contoh.com/?backend=https://xxxx.trycloudflare.com` sekali (tersimpan di perangkat itu, juga di app terpasang; `?backend=` kosong menghapusnya). Tunnel bernama dengan domain tetap menghindari ini.
+
+Halaman dari origin lain tidak pernah dianggap host walau lewat localhost: host hanya lewat token `/?token=...` (buka `https://jam.contoh.com/?token=...`).
 
 ## Chat
 

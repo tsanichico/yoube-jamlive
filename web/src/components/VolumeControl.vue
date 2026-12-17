@@ -30,7 +30,7 @@ function onInput(e: Event) {
     <button
       class="press flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-white/10 disabled:opacity-40"
       :disabled="!canVol"
-      :aria-label="vol?.muted ? 'Nyalakan suara host' : 'Bisukan host'"
+      :aria-label="vol?.muted ? 'Unmute the host' : 'Mute the host'"
       @click="room.send('volume.mute', { muted: !vol?.muted })"
     >
       <Icon :name="vol?.muted ? 'mute' : 'volume'" :class="vol?.muted ? 'text-accent' : 'text-muted'" />

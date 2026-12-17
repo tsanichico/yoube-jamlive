@@ -1,6 +1,7 @@
 // Lyrics are fetched over HTTP, not the WebSocket: they are large, per-device,
 // and not part of the shared room state (so no mirror in protocol.ts).
 // Mirror of server/internal/lyrics (Line, Result) and the /api/lyrics handler.
+import { apiUrl } from './base'
 
 export interface LyricLine {
   t: number // seconds from track start
@@ -40,7 +41,7 @@ export type LyricsOutcome =
 
 export async function fetchLyrics(videoId: string, signal: AbortSignal): Promise<LyricsOutcome> {
   try {
-    const r = await fetch(`/api/lyrics?videoId=${encodeURIComponent(videoId)}`, { signal })
+    const r = await fetch(apiUrl(`/api/lyrics?videoId=${encodeURIComponent(videoId)}`), { signal })
     if (r.status === 409) return { kind: 'stale' }
     if (!r.ok) return { kind: 'none' }
     return { kind: 'ok', data: (await r.json()) as LyricsResult }
@@ -60,7 +61,7 @@ export type LyricsSearchOutcome =
 export async function searchLyrics(videoId: string, q: string, signal: AbortSignal): Promise<LyricsSearchOutcome> {
   try {
     const qs = new URLSearchParams({ videoId, q })
-    const r = await fetch(`/api/lyrics/search?${qs}`, { signal })
+    const r = await fetch(apiUrl(`/api/lyrics/search?${qs}`), { signal })
     if (r.status === 409 || r.status === 404) return { kind: 'stale' }
     if (r.status === 429) return { kind: 'busy' }
     if (!r.ok) return { kind: 'error' }

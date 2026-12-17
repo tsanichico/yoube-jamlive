@@ -1,6 +1,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { fetchLyrics, type LyricLine, type LyricsSource } from '../api/lyrics'
 import { useRoom } from '../stores/room'
+import { apiUrl } from '../api/base'
 
 // Per-device toggle, remembered in localStorage (default off).
 const KEY = 'yoube.lyrics'
@@ -27,7 +28,7 @@ export async function loadLyricsInfo() {
   if (infoRequested) return
   infoRequested = true
   try {
-    const info = (await (await fetch('/api/info')).json()) as { lyrics?: boolean }
+    const info = (await (await fetch(apiUrl('/api/info'))).json()) as { lyrics?: boolean }
     lyricsAvailable.value = info.lyrics === true
   } catch {
     infoRequested = false // offline: try again next time
@@ -177,10 +178,10 @@ const CONFIRM_MS = 8000
 const round1 = (v: number) => Math.round(v * 10) / 10 || 0
 const clampOffset = (v: number) => round1(Math.max(-MAX_OFFSET, Math.min(MAX_OFFSET, v)))
 
-/** "+1,5 dtk", "−0,5 dtk", "0 dtk" (real minus, Indonesian decimal comma). */
+/** "+1.5 s", "−0.5 s", "0 s" (real minus). */
 export function fmtOffset(v: number): string {
-  if (!v) return '0 dtk'
-  return (v > 0 ? '+' : '−') + Math.abs(v).toFixed(1).replace('.', ',') + ' dtk'
+  if (!v) return '0 s'
+  return (v > 0 ? '+' : '−') + Math.abs(v).toFixed(1) + ' s'
 }
 
 export function useLyricsSync(l: ReturnType<typeof useLyrics>) {

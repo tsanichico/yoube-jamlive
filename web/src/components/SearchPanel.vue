@@ -34,8 +34,8 @@ const chans = ref<ChannelHit[]>([])
 const channel = ref<ChannelHit | null>(null)
 const sort = ref<ChannelSort>('popular')
 const SORTS: { id: ChannelSort; label: string }[] = [
-  { id: 'popular', label: 'Populer' },
-  { id: 'latest', label: 'Terbaru' },
+  { id: 'popular', label: 'Popular' },
+  { id: 'latest', label: 'Newest' },
 ]
 const isPlaylist = computed(() => !channel.value && looksLikePlaylist(q.value))
 const isLink = computed(() => !looksLikePlaylist(q.value) && !looksLikeChannel(q.value) && looksLikeYouTube(q.value))
@@ -49,7 +49,7 @@ const rows = computed(() => {
 const channelMeta = computed(() => {
   const c = channel.value
   if (!c) return ''
-  return [c.handle, c.subs ? `${fmtCount(c.subs)} subscriber` : ''].filter(Boolean).join(' · ')
+  return [c.handle, c.subs ? `${fmtCount(c.subs)} subscribers` : ''].filter(Boolean).join(' · ')
 })
 // result pages (server caps them at 8 x 12), for keyword search and channels
 const PAGE = 12
@@ -203,7 +203,7 @@ const backBtn = ref<HTMLButtonElement>()
 function labelOf(v: View): string {
   if (v.channel) return v.channel.title || 'Channel'
   if (v.playlist) return v.playlist.title || 'Playlist'
-  return v.q.trim() ? 'Hasil pencarian' : 'Kembali'
+  return v.q.trim() ? 'Search results' : 'Back'
 }
 
 // what scrolls the panel: its own box on desktop, the page on a phone
@@ -426,32 +426,32 @@ function avatarFailed(url: string) {
         v-model="q"
         type="search"
         enterkeyhint="search"
-        aria-label="Cari lagu atau channel, atau tempel link YouTube"
-        placeholder="Cari lagu, channel, atau link"
+        aria-label="Search songs or channels, or paste a YouTube link"
+        placeholder="Search songs, channels or a link"
         class="fill-glass h-12 w-full rounded-full pl-11 pr-4 text-[16px] outline-none transition-shadow placeholder:text-muted focus:shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.7)] focus-visible:outline-none"
       />
     </form>
 
     <p v-if="!canAdd" class="flex items-center gap-1 px-1 text-[13px] text-muted">
-      <Icon name="lock" :size="12" /> Host mengunci antrian. Kamu tetap bisa mencari.
+      <Icon name="lock" :size="12" /> The host locked the queue. You can still search.
     </p>
 
     <div v-if="isLink" class="fill-glass flex items-center gap-2 rounded-[22px] p-2 pl-4">
       <Icon name="link" class="text-muted" />
-      <span class="min-w-0 flex-1 truncate text-sm">Link YouTube terdeteksi</span>
+      <span class="min-w-0 flex-1 truncate text-sm">YouTube link detected</span>
       <button
         class="press h-10 rounded-full px-3.5 text-sm font-medium text-muted hover:bg-white/10 hover:text-fg disabled:opacity-40"
         :disabled="!canAdd"
         @click="addLink(true)"
       >
-        Berikutnya
+        Play next
       </button>
       <button
         class="press h-10 rounded-full bg-accent-fill px-4 text-sm font-semibold text-accent-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.3)] disabled:opacity-40"
         :disabled="!canAdd"
         @click="addLink(false)"
       >
-        Tambah
+        Add
       </button>
     </div>
 
@@ -485,12 +485,12 @@ function avatarFailed(url: string) {
         </span>
         <div class="min-w-0 flex-1">
           <h2 class="break-words text-[15px] font-semibold leading-snug">
-            {{ channel.title || (loading ? 'Membuka channel…' : 'Channel') }}
+            {{ channel.title || (loading ? 'Opening channel…' : 'Channel') }}
           </h2>
           <p v-if="channelMeta" class="truncate text-[13px] tabular-nums text-muted">{{ channelMeta }}</p>
         </div>
       </div>
-      <div v-if="channel.id" class="flex gap-2" role="group" aria-label="Urutan video">
+      <div v-if="channel.id" class="flex gap-2" role="group" aria-label="Video order">
         <button
           v-for="o in SORTS"
           :key="o.id"
@@ -513,10 +513,10 @@ function avatarFailed(url: string) {
       v-if="loading"
       class="space-y-1 xl:grid xl:grid-cols-2 xl:gap-x-3 xl:gap-y-1 xl:space-y-0"
       aria-busy="true"
-      :aria-label="channel ? 'Memuat video channel' : isPlaylist ? 'Memuat playlist' : 'Mencari'"
+      :aria-label="channel ? 'Loading channel videos' : isPlaylist ? 'Loading playlist' : 'Searching'"
     >
       <p v-if="isPlaylist" class="flex items-center gap-1.5 px-1 text-[13px] text-muted xl:col-span-2">
-        <Icon name="list" :size="14" /> Memuat playlist…
+        <Icon name="list" :size="14" /> Loading playlist…
       </p>
       <div v-for="i in 5" :key="i" class="flex animate-pulse gap-3 p-1.5">
         <div class="h-12 w-20 rounded-[10px] bg-white/[0.08]" />
@@ -528,24 +528,24 @@ function avatarFailed(url: string) {
     </div>
 
     <div v-else-if="error && channel" class="fill-glass flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[18px] p-3">
-      <p class="min-w-0 flex-1 basis-48 text-sm text-muted">Channel tidak bisa dibuka: {{ error }}</p>
+      <p class="min-w-0 flex-1 basis-48 text-sm text-muted">Could not open the channel: {{ error }}</p>
       <button
         v-if="channel.title"
         type="button"
         class="press h-11 max-w-full shrink-0 truncate rounded-full bg-white/[0.07] px-4 text-[13px] font-medium text-muted hover:bg-white/10 hover:text-fg"
         @click="searchFor(channel.title)"
       >
-        Cari “{{ channel.title }}”
+        Search “{{ channel.title }}”
       </button>
     </div>
 
     <p v-else-if="error" class="fill-glass rounded-[18px] p-3 text-sm text-muted">
-      {{ isPlaylist ? 'Playlist tidak bisa dibuka' : 'Pencarian gagal' }}: {{ error }}
+      {{ isPlaylist ? 'Could not open the playlist' : 'Search failed' }}: {{ error }}
     </p>
 
     <div v-else-if="idle" class="space-y-2 pt-1">
       <template v-if="recent.length">
-        <h2 class="px-1 text-[15px] font-semibold">Baru diputar</h2>
+        <h2 class="px-1 text-[15px] font-semibold">Recently played</h2>
         <ul class="space-y-0.5 xl:grid xl:grid-cols-2 xl:gap-x-3 xl:gap-y-0.5 xl:space-y-0">
           <li
             v-for="it in recent"
@@ -563,8 +563,8 @@ function avatarFailed(url: string) {
             <button
               class="press flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition disabled:opacity-40"
               :class="added.has(it.videoId) ? 'text-accent' : 'text-fg hover:bg-white/10'"
-              :aria-label="`Tambah lagi ke antrian: ${it.title}`"
-              title="Tambah lagi ke antrian"
+              :aria-label="`Add to the queue again: ${it.title}`"
+              title="Add to the queue again"
               :disabled="!canAdd"
               @click="add(it, false)"
             >
@@ -573,19 +573,19 @@ function avatarFailed(url: string) {
           </li>
         </ul>
       </template>
-      <p v-else class="px-1 py-6 text-center text-[15px] text-muted">Ketik judul, artis, atau tempel link.</p>
+      <p v-else class="px-1 py-6 text-center text-[15px] text-muted">Type a title or artist, or paste a link.</p>
     </div>
 
     <p v-else-if="channel && !results.length" class="fill-glass rounded-[18px] p-3 text-sm text-muted">
-      Belum ada video di urutan ini.
+      No videos in this order yet.
     </p>
 
     <div v-else-if="playlist && !results.length" class="fill-glass rounded-[18px] p-3 text-sm text-muted">
-      Playlist ini kosong atau semua videonya privat.
+      This playlist is empty or all its videos are private.
     </div>
 
     <p v-else-if="noResults" class="px-1 py-6 text-center text-[15px] text-muted">
-      Tidak ada hasil untuk “{{ q.trim() }}”.
+      No results for “{{ q.trim() }}”.
     </p>
 
     <template v-else>
@@ -599,7 +599,7 @@ function avatarFailed(url: string) {
         <div class="min-w-0 flex-1">
           <h2 class="break-words text-[15px] font-semibold leading-snug">{{ playlist.title || 'Playlist' }}</h2>
           <p class="text-[13px] tabular-nums text-muted">
-            {{ results.length }} lagu<span v-if="playlistTotal"> · {{ fmtTime(playlistTotal) }}</span>
+            {{ results.length }} {{ results.length === 1 ? 'song' : 'songs' }}<span v-if="playlistTotal"> · {{ fmtTime(playlistTotal) }}</span>
           </p>
         </div>
       </div>
@@ -609,7 +609,7 @@ function avatarFailed(url: string) {
           :disabled="!canAdd || playlistAdded"
           @click="addAll(true)"
         >
-          Putar berikutnya
+          Play next
         </button>
         <button
           class="press flex h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-accent-fill px-4 text-sm font-semibold text-accent-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.3)]"
@@ -618,7 +618,7 @@ function avatarFailed(url: string) {
           @click="addAll(false)"
         >
           <Icon :name="playlistAdded ? 'check' : 'plus'" :size="18" />
-          {{ playlistAdded ? 'Ditambahkan' : 'Tambah semua' }}
+          {{ playlistAdded ? 'Added' : 'Add all' }}
         </button>
       </div>
     </section>
@@ -632,7 +632,7 @@ function avatarFailed(url: string) {
         <button
           v-if="'list' in row"
           class="press flex w-full items-center gap-3 rounded-[18px] p-1.5 text-left"
-          :aria-label="`Buka playlist: ${row.list.title}`"
+          :aria-label="`Open playlist: ${row.list.title}`"
           @click="openPlaylist(row.list)"
         >
           <div class="relative h-12 w-20 shrink-0 overflow-hidden rounded-[10px] bg-white/[0.08]">
@@ -651,7 +651,7 @@ function avatarFailed(url: string) {
         <button
           v-else-if="'chan' in row"
           class="press flex w-full items-center gap-3 rounded-[18px] p-1.5 text-left"
-          :aria-label="`Buka channel: ${row.chan.title}`"
+          :aria-label="`Open channel: ${row.chan.title}`"
           @click="openChannel(row.chan)"
         >
           <!-- as wide as a thumbnail, so the names line up with the song titles -->
@@ -694,7 +694,7 @@ function avatarFailed(url: string) {
             <!-- on a channel's own page every row would repeat its name -->
             <ChannelLink v-if="!channel && row.song.channel" :name="row.song.channel" :id="row.song.channelId" />
             <span v-if="row.song.views" class="flex shrink-0 items-center gap-1 tabular-nums" :title="fmtViews(row.song.views)">
-              <Icon name="eye" :size="13" class="opacity-80" /><span class="sr-only">Ditonton </span>{{ fmtCount(row.song.views) }}
+              <Icon name="eye" :size="13" class="opacity-80" /><span class="sr-only">Views </span>{{ fmtCount(row.song.views) }}
             </span>
             <span v-if="row.song.uploaded" class="shrink-0 tabular-nums" :title="fmtAgo(row.song.uploaded)">
               {{ fmtAgo(row.song.uploaded, true) }}
@@ -704,8 +704,8 @@ function avatarFailed(url: string) {
         <div class="flex shrink-0 items-center">
           <button
             class="press flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-white/10 hover:text-fg disabled:opacity-40"
-            :aria-label="`Putar berikutnya: ${row.song.title}`"
-            title="Putar berikutnya"
+            :aria-label="`Play next: ${row.song.title}`"
+            title="Play next"
             :disabled="!canAdd"
             @click="add(row.song, true)"
           >
@@ -714,8 +714,8 @@ function avatarFailed(url: string) {
           <button
             class="press flex h-11 w-11 items-center justify-center rounded-full transition disabled:opacity-40"
             :class="added.has(row.song.videoId) ? 'text-accent' : 'text-fg hover:bg-white/10'"
-            :aria-label="`Tambah ke antrian: ${row.song.title}`"
-            title="Tambah ke antrian"
+            :aria-label="`Add to the queue: ${row.song.title}`"
+            title="Add to the queue"
             :disabled="!canAdd"
             @click="add(row.song, false)"
           >
@@ -727,7 +727,7 @@ function avatarFailed(url: string) {
     </ul>
 
     <template v-if="!playlist && results.length">
-      <div v-if="loadingMore" class="space-y-1 xl:grid xl:grid-cols-2 xl:gap-x-3 xl:gap-y-1 xl:space-y-0" aria-busy="true" aria-label="Memuat hasil lain">
+      <div v-if="loadingMore" class="space-y-1 xl:grid xl:grid-cols-2 xl:gap-x-3 xl:gap-y-1 xl:space-y-0" aria-busy="true" aria-label="Loading more results">
         <div v-for="i in 2" :key="i" class="flex animate-pulse gap-3 p-1.5">
           <div class="h-12 w-20 rounded-[10px] bg-white/[0.08]" />
           <div class="flex-1 space-y-2 py-1.5">
@@ -737,17 +737,17 @@ function avatarFailed(url: string) {
         </div>
       </div>
       <div v-else-if="moreError" class="fill-glass flex items-center gap-3 rounded-[18px] p-3">
-        <p class="min-w-0 flex-1 text-sm text-muted">Hasil berikutnya gagal dimuat: {{ moreError }}</p>
+        <p class="min-w-0 flex-1 text-sm text-muted">Could not load more results: {{ moreError }}</p>
         <button
           class="press h-9 shrink-0 rounded-full bg-white/[0.07] px-3.5 text-[13px] font-medium text-muted hover:bg-white/10 hover:text-fg"
           @click="loadMore"
         >
-          Coba lagi
+          Try again
         </button>
       </div>
       <p v-else-if="!more" class="px-1 py-3 text-center text-[13px] text-muted">
-        <template v-if="channel">{{ capped ? 'Itu 96 video teratas. Cari judulnya untuk yang lain.' : 'Tidak ada video lagi.' }}</template>
-        <template v-else>{{ capped ? 'Belum ketemu? Coba kata kunci lain.' : 'Tidak ada hasil lagi.' }}</template>
+        <template v-if="channel">{{ capped ? 'That is the top 96 videos. Search a title for the rest.' : 'No more videos.' }}</template>
+        <template v-else>{{ capped ? 'Not found yet? Try other keywords.' : 'No more results.' }}</template>
       </p>
       <div v-if="more" ref="sentinel" aria-hidden="true" class="h-px" />
     </template>

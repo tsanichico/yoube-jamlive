@@ -18,7 +18,7 @@ let sentAt = 0
 function submit() {
   const text = draft.value.trim()
   if (!text || !canSend.value) return
-  if (!room.connected) return room.toast('Tidak terhubung ke server', 'error')
+  if (!room.connected) return room.toast('Not connected to the server', 'error')
   if (Date.now() - sentAt < 600) return
   sentAt = Date.now()
   room.send('chat.send', { text })
@@ -26,7 +26,7 @@ function submit() {
   follow = true
 }
 
-const clock = (at: number) => new Date(at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+const clock = (at: number) => new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 /** Name and time are shown once per run of messages from the same person. */
 function startsRun(i: number): boolean {
   const m = room.chat[i]
@@ -38,7 +38,7 @@ function remove(m: ChatMessage) {
   room.send('chat.delete', { id: m.id })
 }
 function clearAll() {
-  if (confirm('Hapus semua pesan?')) room.send('chat.clear')
+  if (confirm('Delete all messages?')) room.send('chat.clear')
 }
 
 // --- stay at the newest message unless the reader scrolled up ---
@@ -89,7 +89,7 @@ watch(
         class="press flex h-9 items-center gap-1.5 rounded-full bg-white/[0.07] px-3.5 text-[13px] font-medium text-muted hover:bg-white/10 hover:text-fg"
         @click="clearAll"
       >
-        <Icon name="trash" :size="14" /> Hapus semua
+        <Icon name="trash" :size="14" /> Delete all
       </button>
     </div>
 
@@ -97,12 +97,12 @@ watch(
       ref="list"
       class="flex min-h-0 flex-1 flex-col lg:overflow-y-auto"
       role="log"
-      aria-label="Pesan chat"
+      aria-label="Chat messages"
       tabindex="0"
       @scroll.passive="onScroll"
     >
       <p v-if="!room.chat.length" class="m-auto max-w-[26ch] text-center text-[13px] text-muted">
-        Belum ada pesan. Sapa yang lain di ruangan ini.
+        No messages yet. Say hi to the others in this room.
       </p>
       <!-- mt-auto keeps a short history next to the composer -->
       <ul v-else class="mt-auto">
@@ -113,7 +113,7 @@ watch(
           :class="[room.isMine(m) ? 'items-end' : 'items-start', startsRun(i) ? 'mt-3 first:mt-0' : 'mt-0.5']"
         >
           <p v-if="startsRun(i)" class="mb-1 flex max-w-full items-center gap-1.5 px-1 text-[12px] font-medium text-muted">
-            <span class="truncate">{{ room.isMine(m) ? 'Kamu' : m.senderName }}</span>
+            <span class="truncate">{{ room.isMine(m) ? 'You' : m.senderName }}</span>
             <Icon v-if="m.senderHost" name="crown" :size="12" aria-label="host" />
             <span class="shrink-0 tabular-nums text-faint">{{ clock(m.at) }}</span>
           </p>
@@ -128,8 +128,8 @@ watch(
               v-if="room.isHost"
               type="button"
               class="press flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-white/10 hover:text-fg focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
-              :aria-label="`Hapus pesan dari ${m.senderName}`"
-              title="Hapus pesan"
+              :aria-label="`Delete message from ${m.senderName}`"
+              title="Delete message"
               @click="remove(m)"
             >
               <Icon name="trash" :size="16" />
@@ -141,7 +141,7 @@ watch(
 
     <div class="sticky bottom-[calc(10.5rem+env(safe-area-inset-bottom))] z-10 lg:static">
       <p v-if="!canSend" class="glass-dock flex h-12 items-center justify-center gap-1.5 rounded-full text-[13px] text-muted lg:fill-glass">
-        <Icon name="lock" :size="12" /> Host mengunci chat.
+        <Icon name="lock" :size="12" /> The host locked chat.
       </p>
       <form v-else class="glass-dock flex items-center gap-1 rounded-full p-1 lg:fill-glass" @submit.prevent="submit">
         <input
@@ -149,14 +149,14 @@ watch(
           maxlength="300"
           enterkeyhint="send"
           autocomplete="off"
-          aria-label="Tulis pesan"
-          placeholder="Tulis pesan"
+          aria-label="Write a message"
+          placeholder="Write a message"
           class="h-11 min-w-0 flex-1 rounded-full bg-transparent px-4 text-[16px] outline-none placeholder:text-muted focus:shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.7)] focus-visible:outline-none"
         />
         <button
           type="submit"
           class="press flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-fill text-accent-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.3)] disabled:opacity-40"
-          aria-label="Kirim pesan"
+          aria-label="Send message"
           :disabled="!draft.trim()"
         >
           <Icon name="send" :size="18" />

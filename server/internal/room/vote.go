@@ -51,7 +51,7 @@ func (r *Room) voteSubject(env Envelope) (t voteTarget, ok bool, err error) {
 	case "play":
 		if cur == nil {
 			if len(r.st.Queue) == 0 {
-				return t, false, fmt.Errorf("queue kosong")
+				return t, false, fmt.Errorf("the queue is empty")
 			}
 			t.title = r.st.Queue[0].Title
 			return t, true, nil
@@ -93,10 +93,10 @@ func (r *Room) propose(m Member, env Envelope) error {
 	if v := r.st.Vote; v != nil {
 		if v.Action == env.Type && r.vote.target == t.id && v.Pos == t.pos {
 			r.castVote(m, v.ID, true)
-			r.audit(m, "vote.cast", "setuju", false)
+			r.audit(m, "vote.cast", "yes", false)
 			return nil
 		}
-		return fmt.Errorf("masih ada vote berjalan")
+		return fmt.Errorf("a vote is already running")
 	}
 	r.vote = pendingVote{env: env, actor: m, itemID: r.currentID(), target: t.id}
 	r.st.Vote = &Vote{
@@ -114,7 +114,7 @@ func (r *Room) propose(m Member, env Envelope) error {
 func (r *Room) castVote(m Member, id string, yes bool) {
 	v := r.st.Vote
 	if v == nil || v.ID != id {
-		r.out.Send(m.ID, Encode("toast", map[string]any{"msg": "Vote sudah selesai", "kind": "info"}))
+		r.out.Send(m.ID, Encode("toast", map[string]any{"msg": "The vote has ended", "kind": "info"}))
 		return
 	}
 	n := *v
@@ -147,15 +147,15 @@ func (r *Room) voteStale() string {
 	case !r.st.VoteMode:
 		return "mode vote dimatikan"
 	case r.st.Locks.Playback:
-		return "playback dikunci host"
+		return "playback is locked by the host"
 	case r.currentID() != r.vote.itemID:
-		return "lagu sudah berganti"
+		return "the song has changed"
 	case v.Action == "playNow" && !slices.ContainsFunc(r.st.Queue, func(it Item) bool { return it.ID == r.vote.target }):
-		return "lagunya sudah tidak ada di antrian"
+		return "the song is no longer in the queue"
 	case v.Action == "play" && r.st.Status == StatusPlaying:
-		return "lagu sudah diputar"
+		return "the song is already playing"
 	case v.Action == "pause" && r.st.Status == StatusPaused:
-		return "lagu sudah dijeda"
+		return "the song is already paused"
 	}
 	return ""
 }
@@ -186,7 +186,7 @@ func (r *Room) settleVote() {
 	case len(yes) >= needed:
 		r.passVote()
 	case len(yes) == 0 || total-len(no) < needed:
-		r.endVote("Vote ditolak", "info")
+		r.endVote("Vote rejected", "info")
 	case nowMs() >= v.ExpiresAt:
 		r.endVote("Vote habis waktu", "info")
 	}

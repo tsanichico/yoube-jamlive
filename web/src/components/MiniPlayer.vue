@@ -21,7 +21,7 @@ defineExpose({ focus: () => openBtn.value?.focus() })
     <button
       ref="openBtn"
       class="flex min-w-0 flex-1 items-center gap-3 self-stretch rounded-[16px] text-left"
-      aria-label="Buka pemutar"
+      aria-label="Open the player"
       @click="emit('open')"
     >
       <span class="relative h-11 w-11 shrink-0 overflow-hidden rounded-[12px] bg-white/10">
@@ -29,16 +29,16 @@ defineExpose({ focus: () => openBtn.value?.focus() })
         <Icon v-else name="music" :size="20" class="absolute inset-0 m-auto text-muted" />
       </span>
       <span class="min-w-0 flex-1">
-        <MarqueeText :text="cur?.title ?? 'Tidak ada yang diputar'" class="text-[15px] font-medium leading-tight" />
+        <MarqueeText :text="cur?.title ?? 'Nothing playing'" class="text-[15px] font-medium leading-tight" />
         <span class="block truncate text-[13px] text-muted">
-          {{ cur ? cur.channel || 'YouTube' : 'Ketuk untuk membuka pemutar' }}
+          {{ cur ? cur.channel || 'YouTube' : 'Tap to open the player' }}
         </span>
       </span>
     </button>
     <button
       class="press flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-white/10 disabled:opacity-35"
       :disabled="!canStart"
-      :aria-label="status === 'playing' ? 'Jeda' : 'Putar'"
+      :aria-label="status === 'playing' ? 'Pause' : 'Play'"
       @click="toggle"
     >
       <span
@@ -50,7 +50,7 @@ defineExpose({ focus: () => openBtn.value?.focus() })
     <button
       class="press flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-white/10 disabled:opacity-35"
       :disabled="!canPlay || !cur"
-      aria-label="Berikutnya"
+      aria-label="Next"
       @click="next"
     >
       <Icon name="next" :size="22" />

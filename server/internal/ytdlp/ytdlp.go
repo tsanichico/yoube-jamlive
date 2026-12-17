@@ -30,9 +30,19 @@ type Video struct {
 	Uploaded int64 `json:"uploaded"`
 }
 
+// API is another source of search results and video info (the YouTube Data
+// API), tried before yt-dlp; any error sends the call on to yt-dlp.
+type API interface {
+	Search(ctx context.Context, q string, offset, n int) ([]Video, bool, error)
+	Playlist(ctx context.Context, id string, max int) (Playlist, error)
+	Lookup(ctx context.Context, id string) (Video, error)
+}
+
 type Client struct {
 	Path      string
 	JSRuntime string
+
+	api API // set once at start-up, before the first call (SetAPI)
 
 	mu       sync.Mutex
 	cache    map[string]cacheEntry
@@ -102,6 +112,10 @@ type cacheEntry struct {
 	res  []Video
 	more bool
 }
+
+// SetAPI puts a, tried first, in front of yt-dlp for Search, Playlist and
+// Lookup. Call it before the client is used.
+func (c *Client) SetAPI(a API) { c.api = a }
 
 func New(path, jsRuntime string) *Client {
 	return &Client{Path: path, JSRuntime: jsRuntime, cache: map[string]cacheEntry{}, plCache: map[string]plEntry{}, plsCache: map[string]plsEntry{}, vuCache: map[string]vuEntry{}, vuFlight: map[string]*vuCall{}}
@@ -252,6 +266,12 @@ func (c *Client) Search(ctx context.Context, q string, offset, n int) (vids []Vi
 	}
 	c.mu.Unlock()
 
+	if c.api != nil {
+		if vids, more, err := c.api.Search(ctx, q, offset, n); err == nil {
+			return vids, more, nil
+		}
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	args := append([]string{"--flat-playlist", "-J"}, approxDate...)
@@ -392,6 +412,12 @@ func (c *Client) Playlist(ctx context.Context, id string, max int) (Playlist, er
 	}
 	c.mu.Unlock()
 
+	if c.api != nil {
+		if pl, err := c.api.Playlist(ctx, id, max); err == nil {
+			return pl, nil
+		}
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
 	out, err := c.run(ctx, append([]string{"--flat-playlist", "-J", "--playlist-end", fmt.Sprint(max)},
@@ -434,6 +460,11 @@ func unavailable(title string) bool {
 
 // Lookup fetches metadata for a single video.
 func (c *Client) Lookup(ctx context.Context, id string) (Video, error) {
+	if c.api != nil {
+		if v, err := c.api.Lookup(ctx, id); err == nil {
+			return v, nil
+		}
+	}
 	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
 	out, err := c.run(ctx, "-J", "--no-playlist", "--skip-download", "https://www.youtube.com/watch?v="+id)
@@ -460,7 +491,7 @@ func (c *Client) Lookup(ctx context.Context, id string) (Video, error) {
 // runtime, like playback. Close stops the download.
 func (c *Client) AudioStream(ctx context.Context, id string) (io.ReadCloser, error) {
 	if !idRe.MatchString(id) {
-		return nil, errors.New("id video tidak valid")
+		return nil, errors.New("invalid video id")
 	}
 	cmd := exec.CommandContext(ctx, c.Path, "--no-warnings", "--ignore-config", "--no-playlist", "--quiet",
 		"-f", "ba/b", "-o", "-", "https://www.youtube.com/watch?v="+id)
@@ -534,7 +565,7 @@ type vuCall struct {
 // errors are not cached. Concurrent calls for one id share a single yt-dlp run.
 func (c *Client) VideoURL(ctx context.Context, id string) (string, error) {
 	if !idRe.MatchString(id) {
-		return "", errors.New("id video tidak valid")
+		return "", errors.New("invalid video id")
 	}
 	c.mu.Lock()
 	if e, ok := c.vuCache[id]; ok && time.Since(e.at) < videoURLTTL {
@@ -592,5 +623,5 @@ func (c *Client) fetchVideoURL(ctx context.Context, id string) (string, error) {
 			return l, nil
 		}
 	}
-	return "", errors.New("yt-dlp tidak mengembalikan URL video")
+	return "", errors.New("yt-dlp did not return a video URL")
 }

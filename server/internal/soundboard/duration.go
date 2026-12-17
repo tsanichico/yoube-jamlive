@@ -90,7 +90,7 @@ func mp3DurationBytes(b []byte) (time.Duration, error) {
 		i += size
 	}
 	if frames == 0 {
-		return 0, errors.New("mp3 tidak valid")
+		return 0, errors.New("invalid mp3")
 	}
 	return time.Duration(secs * float64(time.Second)), nil
 }

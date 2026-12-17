@@ -59,14 +59,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         >
           <header class="flex items-start gap-3 px-5 pb-3 pt-5">
             <div class="min-w-0 flex-1">
-              <h2 id="news-title" class="text-[20px] font-semibold tracking-[-0.015em]">Yang baru</h2>
-              <p class="mt-0.5 text-[13px] text-muted">Catatan pembaruan Yoube Jam</p>
+              <h2 id="news-title" class="text-[20px] font-semibold tracking-[-0.015em]">What's new</h2>
+              <p class="mt-0.5 text-[13px] text-muted">Yoube Jam release notes</p>
             </div>
             <button
               ref="closeBtn"
               type="button"
               class="press -mr-2 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-white/10 hover:text-fg"
-              aria-label="Tutup"
+              aria-label="Close"
               @click="emit('close')"
             >
               <Icon name="x" :size="20" />
@@ -74,7 +74,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           </header>
 
           <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-            <p v-if="!releases.length" class="px-5 pb-6 text-[15px] text-muted">Belum ada catatan pembaruan.</p>
+            <p v-if="!releases.length" class="px-5 pb-6 text-[15px] text-muted">No release notes yet.</p>
             <section v-for="r in releases" :key="r.id" class="border-t border-line px-5 pb-5 pt-4">
               <h3 class="flex items-center gap-2 text-[15px] font-semibold tabular-nums">
                 {{ releaseDate(r.date) }}
@@ -82,7 +82,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                   v-if="r.id > seenBefore"
                   class="rounded-full bg-white px-1.5 text-[11px] font-semibold leading-[18px] text-[#16141c]"
                 >
-                  Baru
+                  New
                 </span>
               </h3>
               <ul class="mt-2 space-y-2">

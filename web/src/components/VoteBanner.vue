@@ -10,18 +10,18 @@ const vote = computed(() => room.state?.vote ?? null)
 const canVote = computed(() => room.can('playback'))
 
 const VERBS: Record<string, string> = {
-  play: 'memutar',
-  pause: 'menjeda',
-  next: 'melewati',
-  prev: 'kembali dari',
-  seek: 'loncat di',
-  playNow: 'memutar sekarang',
+  play: 'play',
+  pause: 'pause',
+  next: 'skip',
+  prev: 'go back from',
+  seek: 'jump in',
+  playNow: 'play now',
 }
 const headline = computed(() => {
   const v = vote.value
   if (!v) return ''
-  const verb = v.action === 'seek' ? `loncat ke ${fmtTime(v.pos)} di` : (VERBS[v.action] ?? v.action)
-  return `${v.by} mau ${verb}`
+  const verb = v.action === 'seek' ? `jump to ${fmtTime(v.pos)} in` : (VERBS[v.action] ?? v.action)
+  return `${v.by} wants to ${verb}`
 })
 
 /** null = this device has not voted yet. */
@@ -61,8 +61,8 @@ function cast(yes: boolean) {
           <p class="line-clamp-2 break-words text-[15px] font-medium leading-snug">{{ vote.title }}</p>
         </div>
         <p class="mt-1 px-1 text-xs font-medium tabular-nums text-faint">
-          {{ vote.yes.length }}/{{ vote.needed }} setuju<span v-if="vote.no.length"> · {{ vote.no.length }} menolak</span>
-          · {{ left }} dtk
+          {{ vote.yes.length }}/{{ vote.needed }} yes<span v-if="vote.no.length"> · {{ vote.no.length }} no</span>
+          · {{ left }} s
         </p>
         <div class="mt-2 grid grid-cols-2 gap-2">
           <button
@@ -72,7 +72,7 @@ function cast(yes: boolean) {
             :disabled="!canVote"
             @click="cast(false)"
           >
-            Tolak
+            No
           </button>
           <button
             class="press h-11 rounded-full bg-accent-fill text-[15px] font-semibold text-accent-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.3)] disabled:opacity-40"
@@ -80,7 +80,7 @@ function cast(yes: boolean) {
             :disabled="!canVote"
             @click="cast(true)"
           >
-            {{ mine === true ? 'Sudah setuju' : 'Setuju' }}
+            {{ mine === true ? 'Voted yes' : 'Yes' }}
           </button>
         </div>
       </section>

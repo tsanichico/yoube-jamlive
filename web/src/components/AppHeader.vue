@@ -30,8 +30,8 @@ const emit = defineEmits<{ rename: [] }>()
       class="ml-0.5 h-2 w-2 rounded-full"
       :class="room.connected ? 'bg-emerald-400 shadow-[0_0_0_3px_rgb(52_211_153/0.18)]' : 'animate-pulse bg-amber-400'"
       role="status"
-      :aria-label="room.connected ? 'Terhubung' : 'Menghubungkan…'"
-      :title="room.connected ? 'Terhubung' : 'Menghubungkan…'"
+      :aria-label="room.connected ? 'Connected' : 'Connecting…'"
+      :title="room.connected ? 'Connected' : 'Connecting…'"
     />
     <div class="flex-1" />
     <span v-if="room.isHost" class="hidden items-center gap-1 text-xs font-medium text-muted sm:flex">
@@ -39,13 +39,13 @@ const emit = defineEmits<{ rename: [] }>()
     </span>
     <button
       class="press fill-glass flex h-9 items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm font-medium hover:bg-white/[0.12]"
-      aria-label="Ganti nama"
+      aria-label="Change name"
       @click="emit('rename')"
     >
       <span class="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.12] text-xs font-semibold uppercase">
         {{ (room.name || '?').slice(0, 1) }}
       </span>
-      <span class="max-w-28 truncate">{{ room.name || 'Nama' }}</span>
+      <span class="max-w-28 truncate">{{ room.name || 'Name' }}</span>
     </button>
   </div>
 </template>

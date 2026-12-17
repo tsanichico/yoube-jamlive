@@ -8,3 +8,4 @@ server/web/dist/*
 .claude/skills/
 .impeccable/
 graphify-out/
+dist/

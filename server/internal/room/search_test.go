@@ -25,9 +25,13 @@ func (o chanOut) Send(_ string, b []byte) {
 type searchReply struct {
 	Items []ytdlp.Video `json:"items"`
 	More  bool          `json:"more"`
+	Error string        `json:"error"`
 }
 
 func searchRoom(t *testing.T) (*Room, chan Envelope, string) {
+	gap := searchGap
+	searchGap = 0 // these tests send searches back to back
+	t.Cleanup(func() { searchGap = gap })
 	t.Helper()
 	dir := t.TempDir()
 	counter := filepath.Join(dir, "count")
@@ -97,5 +101,30 @@ func TestSearchPageCap(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(counter); len(b) != before {
 		t.Error("yt-dlp ran past the page cap")
+	}
+}
+
+func TestSearchGap(t *testing.T) {
+	r, ch, _ := searchRoom(t)
+	searchGap = time.Hour
+	if err := send(r, "g", "search", `{"q":"dewa 19","reqId":1,"offset":0}`); err != nil {
+		t.Fatal(err)
+	}
+	if res := reply(t, ch); res.Error != "" {
+		t.Fatalf("first search refused: %q", res.Error)
+	}
+	// a second one at once is answered with an error, not dropped: the client waits on reqId
+	if err := send(r, "g", "search", `{"q":"dewa 19","reqId":2,"offset":0}`); err != nil {
+		t.Fatal(err)
+	}
+	if res := reply(t, ch); res.Error == "" || len(res.Items) != 0 {
+		t.Fatalf("second search not refused: %+v", res)
+	}
+	// channel lookups share the gap
+	if err := send(r, "g", "channel", `{"ref":"UCuAXFkgsw1L7xaCfnd5JJOw","sort":"popular","reqId":3,"offset":0}`); err != nil {
+		t.Fatal(err)
+	}
+	if res := reply(t, ch); res.Error == "" {
+		t.Fatalf("channel lookup not refused: %+v", res)
 	}
 }

@@ -1,5 +1,6 @@
 import { computed, ref, watch } from 'vue'
 import { reducedMotion } from './festive'
+import { apiUrl } from '../api/base'
 
 // Bar levels of a whole song for the visualizer under the video. The host
 // decodes the audio once (server/internal/spectrum); the client reads the frame
@@ -47,7 +48,7 @@ async function request(videoId: string): Promise<Spectrum | null> {
   // 409: the server has not caught up with this track yet
   for (let i = 0; i < 4; i++) {
     try {
-      const r = await fetch(`/api/spectrum?videoId=${encodeURIComponent(videoId)}`)
+      const r = await fetch(apiUrl(`/api/spectrum?videoId=${encodeURIComponent(videoId)}`))
       if (r.status === 409) {
         await new Promise((res) => setTimeout(res, 700))
         continue
@@ -90,7 +91,7 @@ export async function loadSpectrumInfo() {
   if (infoRequested) return
   infoRequested = true
   try {
-    const info = (await (await fetch('/api/info')).json()) as { spectrum?: boolean }
+    const info = (await (await fetch(apiUrl('/api/info'))).json()) as { spectrum?: boolean }
     spectrumAvailable.value = info.spectrum === true
   } catch {
     infoRequested = false // offline: try again next time

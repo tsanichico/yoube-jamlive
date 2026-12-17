@@ -35,7 +35,7 @@ func TestJumpscareTargets(t *testing.T) {
 		t.Fatalf("all targets wrong: %v", out.sent)
 	}
 	last := r.auditLog[len(r.auditLog)-1]
-	if last.Action != "jumpscare.send" || !strings.HasPrefix(last.Detail, "semua") {
+	if last.Action != "jumpscare.send" || !strings.HasPrefix(last.Detail, "everyone") {
 		t.Fatalf("audit = %+v", last)
 	}
 	for _, p := range []string{`{"target":"h","image":"a.png"}`, `{"target":"zz","image":"a.png"}`, `{"target":"","image":"../x"}`} {
@@ -88,7 +88,7 @@ func TestReloadAll(t *testing.T) {
 	if out.count("g1", "reload") != 1 || out.count("g2", "reload") != 1 || out.count("h", "reload") != 0 {
 		t.Fatalf("reload targets wrong: %v", out.sent)
 	}
-	if last := r.auditLog[len(r.auditLog)-1]; last.Action != "reload.all" || last.Detail != "2 tamu" {
+	if last := r.auditLog[len(r.auditLog)-1]; last.Action != "reload.all" || last.Detail != "2 guests" {
 		t.Errorf("audit = %+v", last)
 	}
 }

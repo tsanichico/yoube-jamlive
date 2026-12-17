@@ -1,5 +1,6 @@
 import { ref, watch } from 'vue'
 import { focused } from './presence'
+import { apiUrl } from '../api/base'
 
 const SHOW_MS = 3000
 /** A jumpscare nobody has looked at for this long is dropped. */
@@ -8,7 +9,7 @@ const HOLD_MS = 120_000
 /** URL of the image covering the screen right now, null = none. */
 export const scare = ref<string | null>(null)
 
-export const scareURL = (name: string) => `/api/jumpscare/${encodeURIComponent(name)}`
+export const scareURL = (name: string) => apiUrl(`/api/jumpscare/${encodeURIComponent(name)}`)
 
 // --- sound ---
 // Browsers only let a page make noise after the user has touched it, so one

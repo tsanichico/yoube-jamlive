@@ -25,6 +25,9 @@ type channelReply struct {
 // videos of one channel and logs the URL (its last argument) of each call.
 func channelRoom(t *testing.T) (*Room, chan Envelope, func() []string) {
 	t.Helper()
+	gap := searchGap
+	searchGap = 0 // these tests send lookups back to back
+	t.Cleanup(func() { searchGap = gap })
 	dir := t.TempDir()
 	urls := filepath.Join(dir, "urls")
 	body := `{"channel":"Lofi Girl","channel_id":"` + testChan + `","uploader_id":"@LofiGirl","entries":[`

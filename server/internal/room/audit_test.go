@@ -72,7 +72,7 @@ func TestAuditRecordsActions(t *testing.T) {
 	if e := r.auditLog[1]; e.Action != "lock.set" || e.Detail != "queue=on" {
 		t.Errorf("lock entry = %+v", e)
 	}
-	if e := r.auditLog[2]; e.Action != "queue.clear" || e.Detail != "1 lagu" {
+	if e := r.auditLog[2]; e.Action != "queue.clear" || e.Detail != "1 song" {
 		t.Errorf("clear entry = %+v", e)
 	}
 	if n := out.count("h", "auditEntry"); n != 3 {

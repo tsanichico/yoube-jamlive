@@ -246,6 +246,110 @@ input[type="range"].slider::-moz-range-thumb {
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
 }
 
+/* DJ EQ band (DjSlider.vue). One coordinate system: .djs-track is inset by half
+   a thumb on both sides, so a percentage inside it is where the thumb CENTRE
+   sits, and the fill, the 0 dB tick, the thumb and the scale all line up. The
+   44px tall box is the touch target; a vertical swipe on it still scrolls. */
+.djs-wrap {
+  --thumb: 24px;
+  --bar: 6px;
+}
+.djs {
+  position: relative;
+  height: 44px;
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  border-radius: 12px;
+  outline: none;
+}
+.djs[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+.djs-track {
+  position: absolute;
+  inset: 0 calc(var(--thumb) / 2);
+}
+.djs-rail {
+  position: absolute;
+  inset: calc(50% - var(--bar) / 2) 0 auto;
+  height: var(--bar);
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.16);
+  box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.08);
+}
+.djs-zero {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2px;
+  height: calc(var(--bar) + 12px);
+  transform: translate(-50%, -50%);
+  border-radius: 1px;
+  background: rgb(255 255 255 / 0.42);
+}
+.djs-fill {
+  position: absolute;
+  inset: calc(50% - var(--bar) / 2) auto auto 0;
+  height: var(--bar);
+  border-radius: 99px;
+  background: var(--accent);
+}
+.djs-thumb {
+  position: absolute;
+  top: 50%;
+  width: var(--thumb);
+  height: var(--thumb);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 2px 8px rgb(0 0 0 / 0.35),
+    inset 0 -1px 1px rgb(0 0 0 / 0.08);
+  transition: transform 0.25s var(--ease-drop);
+}
+/* a thumb that is not under a finger glides to a value that came from elsewhere (keys, another device) */
+.djs-idle .djs-fill,
+.djs-idle .djs-thumb {
+  transition:
+    left 0.16s var(--ease-glass),
+    width 0.16s var(--ease-glass),
+    transform 0.25s var(--ease-drop);
+}
+.djs-drag .djs-thumb {
+  transform: translate(-50%, -50%) scale(1.18);
+}
+.djs:focus-visible .djs-thumb {
+  outline: 2px solid rgb(255 255 255 / 0.9);
+  outline-offset: 3px;
+}
+.djs-killed .djs-fill,
+.djs-killed .djs-thumb {
+  opacity: 0.4;
+}
+.djs-scale {
+  position: relative;
+  height: 14px;
+  margin: -2px calc(var(--thumb) / 2) 0;
+  font-size: 11px;
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--faint);
+}
+.djs-scale span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .djs-idle .djs-fill,
+  .djs-idle .djs-thumb,
+  .djs-thumb {
+    transition: none;
+  }
+}
+
 /* Waveform seek: the canvas below is the visible bar. A 1px thumb makes a click
    land exactly where the pointer is. */
 input[type="range"].wave-input {
@@ -362,4 +466,406 @@ input[type="range"].wave-input::-moz-range-thumb {
   background: rgb(44 40 54 / 0.92);
   border-radius: 18px;
   box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.6), inset 0 0 0 0.5px rgb(255 255 255 / 0.14);
+}
+
+/* ---------- Twitch skin (composables/skin.ts, data-skin on <html>) ----------
+   Flat charcoal surfaces, one purple accent, small corners. Only tokens and
+   materials change here; unlayered, so these win over the utilities above. */
+
+:root[data-skin="twitch"] {
+  --bg: #0e0e10;
+  --fg: #efeff1;
+  --muted: #adadb8;
+  --faint: #898992;
+  --line: #2f2f35;
+  --accent: #bf94ff;
+  --accent-rgb: 191 148 255;
+  --accent-fill: #9147ff;
+  --accent-fill-rgb: 145 71 255;
+  --play-glow: transparent;
+  --idle-1: transparent;
+  --idle-2: transparent;
+  --idle-3: transparent;
+}
+:root[data-skin="twitch"] .ambient-color {
+  display: none;
+}
+/* hidden, not removed: AmbientBackdrop sizes both canvases from this one */
+:root[data-skin="twitch"] .ambient-flies {
+  visibility: hidden;
+}
+:root[data-skin="twitch"] .glass,
+:root[data-skin="twitch"] [class~="lg:glass"],
+:root[data-skin="twitch"] .glass-dock {
+  background: #18181b;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: inset 0 0 0 1px #26262c;
+}
+:root[data-skin="twitch"] .glass-thick {
+  background: #1f1f23;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow:
+    inset 0 0 0 1px #2f2f35,
+    0 12px 32px -8px rgb(0 0 0 / 0.6);
+}
+:root[data-skin="twitch"] .glass-clear {
+  background: rgb(14 14 16 / 0.72);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+:root[data-skin="twitch"] .fill-glass,
+:root[data-skin="twitch"] [class~="lg:fill-glass"] {
+  background: #26262c;
+  box-shadow: none;
+}
+:root[data-skin="twitch"] .drag-lift {
+  background: #26262c;
+  border-radius: 6px;
+  box-shadow: 0 10px 24px -8px rgb(0 0 0 / 0.7);
+}
+/* corners: panels and cards 6px, rows and fields 4px; pills and avatars stay round */
+:root[data-skin="twitch"] [class*="rounded-[28px]"],
+:root[data-skin="twitch"] [class*="rounded-[22px]"],
+:root[data-skin="twitch"] [class*="rounded-[20px]"],
+:root[data-skin="twitch"] [class*="rounded-[18px]"],
+:root[data-skin="twitch"] [class*="rounded-[16px]"],
+:root[data-skin="twitch"] [class*="rounded-[14px]"] {
+  border-radius: 6px;
+}
+:root[data-skin="twitch"] [class*="rounded-[12px]"],
+:root[data-skin="twitch"] [class*="rounded-[10px]"],
+:root[data-skin="twitch"] [class*="rounded-[9px]"] {
+  border-radius: 4px;
+}
+/* the active tab: a purple bar on its left edge, like Twitch's side navigation */
+:root[data-skin="twitch"] .tab-drop {
+  background: #2f2f35;
+  box-shadow: inset 0 -3px 0 var(--accent-fill); /* the dock: bar under the tab */
+  border-radius: 4px;
+}
+:root[data-skin="twitch"] .tab-drop.inset-x-0 {
+  box-shadow: inset 3px 0 0 var(--accent-fill); /* the rail: bar at its left edge */
+}
+:root[data-skin="twitch"] input[type="range"].slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+}
+:root[data-skin="twitch"] input[type="range"].slider::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  box-shadow: none;
+}
+:root[data-skin="twitch"] .djs-wrap {
+  --thumb: 16px;
+  --bar: 4px;
+}
+:root[data-skin="twitch"] .djs-rail,
+:root[data-skin="twitch"] .djs-fill {
+  border-radius: 2px;
+}
+:root[data-skin="twitch"] .djs-thumb {
+  box-shadow: none;
+}
+
+/* Twitch's own palette on desktop: page #0e0e10, side navigation #1f1f23,
+   right column and player bar #18181b, one #2f2f35 stroke between them. No
+   gaps, no outer padding, no floating panels. */
+@media (min-width: 1024px) {
+  :root[data-skin="twitch"] .app-grid {
+    gap: 0;
+    padding: 0;
+  }
+  :root[data-skin="twitch"] .app-grid > nav,
+  :root[data-skin="twitch"] .app-grid > section {
+    box-shadow: none;
+    border-radius: 0;
+    margin: 0;
+  }
+  :root[data-skin="twitch"] .app-grid > nav {
+    background: #1f1f23;
+    box-shadow: inset -1px 0 0 #2f2f35;
+  }
+  :root[data-skin="twitch"] .app-grid > section[class~="lg:col-start-2"] {
+    background: #0e0e10;
+  }
+  :root[data-skin="twitch"] .app-grid > section[aria-labelledby="stage-title"] {
+    background: #18181b;
+    box-shadow: inset 1px 0 0 #2f2f35;
+  }
+  :root[data-skin="twitch"] .app-grid > section[aria-label="Kontrol pemutar"] {
+    background: #18181b;
+    box-shadow: inset 0 1px 0 #2f2f35;
+  }
+  :root[data-skin="twitch"] .app-grid > section .overflow-hidden.absolute {
+    border-radius: 0;
+  }
+  /* banner row (offline / notice) sits flush too */
+  :root[data-skin="twitch"] .app-grid > .fill-glass {
+    margin: 0;
+    border-radius: 0;
+    box-shadow: inset 0 -1px 0 #2f2f35;
+  }
+}
+
+/* Twitch buttons: 4px corners, #2f2f35 fill, brighter on hover; stroke a
+   touch lighter so the seams read on dark screens. */
+:root[data-skin="twitch"] button.fill-glass,
+:root[data-skin="twitch"] button[class~="lg:fill-glass"] {
+  background: #2f2f35;
+  border-radius: 4px;
+  font-weight: 600;
+  color: #efeff1;
+}
+:root[data-skin="twitch"] button.fill-glass:hover,
+:root[data-skin="twitch"] button[class~="lg:fill-glass"]:hover {
+  background: #3a3a3d;
+}
+:root[data-skin="twitch"] img {
+  border-radius: 4px;
+}
+:root[data-skin="twitch"] .app-grid > nav {
+  box-shadow: inset -1px 0 0 #3a3a3d;
+}
+:root[data-skin="twitch"] .app-grid > section[aria-labelledby="stage-title"] {
+  box-shadow: inset 1px 0 0 #3a3a3d;
+}
+:root[data-skin="twitch"] .app-grid > section[aria-label="Kontrol pemutar"] {
+  box-shadow: inset 0 1px 0 #3a3a3d;
+}
+
+/* Purple is the hero: Twitch #9147ff on the main actions and as a wash at the
+   top of the page and column, hover #772ce8. */
+:root[data-skin="twitch"] button.fill-glass[aria-pressed="true"],
+:root[data-skin="twitch"] button[aria-pressed="true"].bg-white {
+  background: #9147ff;
+  color: #fff;
+  box-shadow: none;
+  border-radius: 4px;
+}
+:root[data-skin="twitch"] button.fill-glass[aria-pressed="true"]:hover {
+  background: #772ce8;
+}
+:root[data-skin="twitch"] .tab-drop {
+  background: #9147ff;
+}
+@media (min-width: 1024px) {
+  :root[data-skin="twitch"] .app-grid > section[class~="lg:col-start-2"] {
+    background: linear-gradient(180deg, rgb(145 71 255 / 0.28), rgb(145 71 255 / 0) 340px), #0e0e10;
+  }
+  :root[data-skin="twitch"] .app-grid > section[aria-labelledby="stage-title"] {
+    background: linear-gradient(180deg, rgb(145 71 255 / 0.18), rgb(145 71 255 / 0) 280px), #18181b;
+  }
+  :root[data-skin="twitch"] .app-grid > nav {
+    background: linear-gradient(180deg, rgb(145 71 255 / 0.22), rgb(145 71 255 / 0) 320px), #1f1f23;
+  }
+}
+/* active tab sits on the purple drop: icon and label turn white */
+:root[data-skin="twitch"] [role="tab"][aria-selected="true"],
+:root[data-skin="twitch"] [role="tab"][aria-selected="true"] .text-accent {
+  color: #fff;
+}
+
+/* ---------------------------------------------------------------------------
+   Open State skin (openstatemusic.com): pure black, white type, Space Mono for
+   everything and Doto (dot matrix) for titles, hairline #3a3a40 strokes, sharp
+   corners, one flush surface, labels in capitals ending in an underscore.
+   --------------------------------------------------------------------------- */
+@font-face {
+  font-family: "Space Mono";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/spacemono-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Space Mono";
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/spacemono-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Doto";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/doto.woff2") format("woff2");
+}
+:root[data-skin="openstate"] {
+  --bg: #131316;
+  --fg: #fff;
+  --muted: #b3b3b3;
+  --faint: #808080;
+  --line: #3a3a40;
+  --accent: #fff;
+  --accent-rgb: 255 255 255;
+  --accent-fill: #fff;
+  --accent-fill-rgb: 255 255 255;
+  --accent-fg: #000;
+  --play-glow: transparent;
+  --idle-1: transparent;
+  --idle-2: transparent;
+  --idle-3: transparent;
+}
+:root[data-skin="openstate"],
+:root[data-skin="openstate"] body,
+:root[data-skin="openstate"] button,
+:root[data-skin="openstate"] input,
+:root[data-skin="openstate"] textarea {
+  font-family: "Space Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+:root[data-skin="openstate"] body {
+  letter-spacing: -0.01em;
+}
+:root[data-skin="openstate"] .ambient-color {
+  display: none;
+}
+:root[data-skin="openstate"] .ambient-flies {
+  visibility: hidden;
+}
+:root[data-skin="openstate"] .glass,
+:root[data-skin="openstate"] [class~="lg:glass"],
+:root[data-skin="openstate"] .glass-dock,
+:root[data-skin="openstate"] .glass-thick,
+:root[data-skin="openstate"] .glass-clear {
+  background: rgb(19 19 22 / 0.55);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: inset 0 0 0 1px #3a3a40;
+}
+:root[data-skin="openstate"] .glass-clear {
+  background: rgb(19 19 22 / 0.8);
+}
+:root[data-skin="openstate"] .fill-glass,
+:root[data-skin="openstate"] [class~="lg:fill-glass"],
+:root[data-skin="openstate"] .drag-lift {
+  background: rgb(255 255 255 / 0.03);
+  box-shadow: inset 0 0 0 1px #3a3a40;
+}
+:root[data-skin="openstate"] button.fill-glass:hover,
+:root[data-skin="openstate"] button[class~="lg:fill-glass"]:hover {
+  background: rgb(255 255 255 / 0.09);
+}
+/* every corner is sharp, pills and round buttons included */
+:root[data-skin="openstate"] [class*="rounded"],
+:root[data-skin="openstate"] img {
+  border-radius: 0;
+}
+/* primary actions: solid white, black text, capitals */
+:root[data-skin="openstate"] button.bg-accent-fill,
+:root[data-skin="openstate"] button.fill-glass[aria-pressed="true"],
+:root[data-skin="openstate"] button[aria-pressed="true"].bg-white {
+  background: #fff;
+  color: #000;
+  box-shadow: none;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 700;
+}
+:root[data-skin="openstate"] button.bg-accent-fill:hover,
+:root[data-skin="openstate"] button.fill-glass[aria-pressed="true"]:hover {
+  background: #ebebeb;
+}
+/* titles: dot matrix, capitals, trailing underscore */
+:root[data-skin="openstate"] h1,
+:root[data-skin="openstate"] h2,
+:root[data-skin="openstate"] #stage-title {
+  font-family: "Doto", "Space Mono", monospace;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+:root[data-skin="openstate"] h1::after,
+:root[data-skin="openstate"] h2::after,
+:root[data-skin="openstate"] #stage-title::after {
+  content: "_";
+}
+/* navigation labels in capitals */
+:root[data-skin="openstate"] [role="tab"] {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 10px;
+}
+:root[data-skin="openstate"] .tab-drop {
+  background: #fff;
+  box-shadow: none;
+  border-radius: 0;
+}
+:root[data-skin="openstate"] [role="tab"][aria-selected="true"],
+:root[data-skin="openstate"] [role="tab"][aria-selected="true"] .text-accent {
+  color: #000;
+}
+:root[data-skin="openstate"] input[type="range"].slider::-webkit-slider-runnable-track {
+  height: 2px;
+  border-radius: 0;
+}
+:root[data-skin="openstate"] input[type="range"].slider::-webkit-slider-thumb {
+  width: 10px;
+  height: 10px;
+  margin-top: -4px;
+  border-radius: 0;
+  box-shadow: none;
+}
+:root[data-skin="openstate"] .djs-wrap {
+  --thumb: 14px;
+  --bar: 2px;
+}
+:root[data-skin="openstate"] .djs,
+:root[data-skin="openstate"] .djs-rail,
+:root[data-skin="openstate"] .djs-fill,
+:root[data-skin="openstate"] .djs-zero,
+:root[data-skin="openstate"] .djs-thumb {
+  border-radius: 0;
+}
+:root[data-skin="openstate"] .djs-rail {
+  background: #3a3a40;
+  box-shadow: none;
+}
+:root[data-skin="openstate"] .djs-thumb {
+  box-shadow: none;
+}
+@media (min-width: 1024px) {
+  :root[data-skin="openstate"] .app-grid {
+    gap: 0;
+    padding: 0;
+  }
+  :root[data-skin="openstate"] .app-grid > nav[class],
+  :root[data-skin="openstate"] .app-grid > section[class],
+  :root[data-skin="openstate"] .app-grid > section[aria-label],
+  :root[data-skin="openstate"] .app-grid > section[aria-labelledby] {
+    background: transparent;
+    box-shadow: none;
+    margin: 0;
+  }
+  :root[data-skin="openstate"] .app-grid > nav {
+    box-shadow: inset -1px 0 0 #3a3a40;
+  }
+  :root[data-skin="openstate"] .app-grid > section[aria-labelledby="stage-title"] {
+    box-shadow: inset 1px 0 0 #3a3a40;
+  }
+  :root[data-skin="openstate"] .app-grid > section[aria-label="Kontrol pemutar"] {
+    box-shadow: inset 0 1px 0 #3a3a40;
+  }
+  :root[data-skin="openstate"] .app-grid > .fill-glass {
+    margin: 0;
+    box-shadow: inset 0 -1px 0 #3a3a40;
+  }
+}
+
+/* Background: lighter than black with two faint corner glows. The dot grid and
+   the light that followed the mouse were tried and turned off. */
+:root[data-skin="openstate"] body {
+  background:
+    radial-gradient(900px 600px at 15% -10%, rgb(255 255 255 / 0.05), transparent 70%),
+    radial-gradient(800px 600px at 100% 110%, rgb(255 255 255 / 0.04), transparent 70%),
+    #131316;
+}
+:root[data-skin="openstate"] #app {
+  position: relative;
+  z-index: 1;
+}
+/* the backdrop root paints an opaque --bg inside #app; clear it so the glow shows */
+:root[data-skin="openstate"] .fixed.bg-bg {
+  background: transparent;
 }

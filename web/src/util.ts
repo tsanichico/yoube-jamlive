@@ -44,16 +44,16 @@ export function looksLikeYouTube(s: string): boolean {
   return /^[A-Za-z0-9_-]{11}$/.test(s) || /(youtube\.com|youtu\.be)\//i.test(s)
 }
 
-const compact = new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 })
+const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 })
 
-/** "2,1 M"; '' when unknown. */
+/** "2.1M"; '' when unknown. */
 export function fmtCount(n: number | undefined): string {
   return n && n > 0 ? compact.format(n) : ''
 }
 
-/** "2,1 M x ditonton"; '' when unknown. */
+/** "2.1M views"; '' when unknown. */
 export function fmtViews(n: number | undefined): string {
-  return n && n > 0 ? `${compact.format(n)} x ditonton` : ''
+  return n && n > 0 ? `${compact.format(n)} views` : ''
 }
 
 export function looksLikePlaylist(s: string): boolean {
@@ -67,10 +67,10 @@ export function looksLikeChannel(s: string): boolean {
 }
 
 /**
- * "3 tahun lalu" (short: "3 thn lalu") for an upload time in unix seconds; ''
+ * "3 years ago" (short: "3y ago") for an upload time in unix seconds; ''
  * when unknown. Counts calendar months and years in UTC, the way yt-dlp builds
  * the time from YouTube's "3 years ago": with fixed-length years, a video from
- * exactly one year ago (365 days) would read "11 bulan lalu".
+ * exactly one year ago (365 days) would read "11 months ago".
  */
 export function fmtAgo(sec: number | undefined, short = false, now = Date.now()): string {
   if (!sec || sec <= 0 || sec * 1000 > now) return ''
@@ -79,11 +79,13 @@ export function fmtAgo(sec: number | undefined, short = false, now = Date.now())
   let months = (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + b.getUTCMonth() - a.getUTCMonth()
   if (b.getUTCDate() < a.getUTCDate()) months--
   const days = Math.floor((now - sec * 1000) / 86_400_000)
-  if (months >= 12) return `${Math.floor(months / 12)} ${short ? 'thn' : 'tahun'} lalu`
-  if (months >= 1) return `${months} ${short ? 'bln' : 'bulan'} lalu`
-  if (days >= 7) return `${Math.floor(days / 7)} ${short ? 'mgg' : 'minggu'} lalu`
-  if (days >= 1) return `${days} ${short ? 'hr' : 'hari'} lalu`
-  return 'hari ini'
+  const ago = (n: number, short1: string, long1: string) =>
+    short ? `${n}${short1} ago` : `${n} ${long1}${n === 1 ? '' : 's'} ago`
+  if (months >= 12) return ago(Math.floor(months / 12), 'y', 'year')
+  if (months >= 1) return ago(months, 'mo', 'month')
+  if (days >= 7) return ago(Math.floor(days / 7), 'w', 'week')
+  if (days >= 1) return ago(days, 'd', 'day')
+  return 'today'
 }
 
 /** The song fields a queue.add carries, from a search result or a queue item. */

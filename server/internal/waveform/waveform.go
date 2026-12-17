@@ -41,7 +41,7 @@ var (
 	idRe = regexp.MustCompile(`^[A-Za-z0-9_-]{11}$`)
 
 	// ErrUnavailable means this track has no waveform.
-	ErrUnavailable = errors.New("waveform tidak tersedia")
+	ErrUnavailable = errors.New("waveform is unavailable")
 )
 
 // Source opens the audio of a video as a byte stream. The caller closes it.
@@ -219,7 +219,7 @@ func (s *Service) analyze(videoID string, duration float64) ([]int, error) {
 	}
 	got := float64(len(frames)) * frameSamples / sampleRate
 	if got < duration*0.9-2 {
-		return nil, fmt.Errorf("audio terpotong: %.0f dari %.0f detik", got, duration)
+		return nil, fmt.Errorf("audio cut short: %.0f of %.0f seconds", got, duration)
 	}
 	return shape(frames, Bins), nil
 }

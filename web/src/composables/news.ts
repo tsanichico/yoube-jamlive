@@ -54,7 +54,7 @@ export function hideNotice() {
   noticeVisible.value = false
 }
 
-const dateFmt = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+const dateFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 /** '2026-12-07' -> '7 Desember 2026' */
 export function releaseDate(date: string): string {
   const d = new Date(`${date}T00:00:00`)

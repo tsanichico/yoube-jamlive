@@ -119,9 +119,9 @@ type State struct {
 	// NextSync is the speed ratio the next queue item will get when the
 	// automatic crossfade starts; null when no tempo shift will be applied.
 	NextSync *float64 `json:"nextSync"`
-	// BeatSync is true while the incoming track of an automatic crossfade has
-	// been lined up beat to beat with the outgoing one (and until its tempo
-	// is back to normal), so clients can show it.
+	// BeatSync is true for as long as the current track is the one that was
+	// lined up beat to beat with the song before it (cleared when another
+	// track loads or playback stops), so clients can show it.
 	BeatSync bool `json:"beatSync"`
 	// VoteMode makes guests' playback commands go through a vote.
 	VoteMode bool  `json:"voteMode"`
@@ -129,6 +129,10 @@ type State struct {
 	// Christmas turns on the room-wide Christmas theme (snow, lights,
 	// confetti) on every client; each device can still opt out of the motion.
 	Christmas bool `json:"christmas"`
+	// Headless: the server has no sound of its own (no mpv). The room clock
+	// runs on a virtual player and every guest listens on their own device;
+	// crossfade, BPM sync, host volume and EQ do not exist.
+	Headless bool `json:"headless"`
 }
 
 // field returns the top-level state field for a patch key.
@@ -168,6 +172,8 @@ func (s *State) field(k string) any {
 		return s.Vote
 	case "christmas":
 		return s.Christmas
+	case "headless":
+		return s.Headless
 	}
 	return nil
 }

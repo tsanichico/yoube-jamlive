@@ -16,7 +16,7 @@ export function loadYouTube(): Promise<typeof YT> {
     s.async = true
     s.onerror = () => {
       loading = null
-      reject(new Error('YouTube API gagal dimuat'))
+      reject(new Error('The YouTube API failed to load'))
     }
     document.head.appendChild(s)
   })

@@ -1,4 +1,5 @@
 import { ref, watch } from 'vue'
+import { apiUrl } from '../api/base'
 
 // Audio levels the host measures from its own output (server/internal/viz),
 // used to make the backdrop's fireflies move with the music.
@@ -96,7 +97,7 @@ export async function loadVizInfo() {
   if (infoRequested) return
   infoRequested = true
   try {
-    const info = (await (await fetch('/api/info')).json()) as { viz?: boolean }
+    const info = (await (await fetch(apiUrl('/api/info'))).json()) as { viz?: boolean }
     vizAvailable.value = info.viz === true
   } catch {
     infoRequested = false // offline: try again next time

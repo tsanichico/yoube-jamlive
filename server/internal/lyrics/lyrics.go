@@ -270,14 +270,14 @@ func (c *Client) withOffsetLocked(videoID string, res Result) Result {
 // drops it.
 func (c *Client) SetOffset(ctx context.Context, videoID, title, channel string, duration float64, id int, offset float64) (float64, error) {
 	if id <= 0 || math.IsNaN(offset) || math.IsInf(offset, 0) {
-		return 0, errors.New("offset tidak valid")
+		return 0, errors.New("invalid offset")
 	}
 	res := c.Lookup(ctx, videoID, title, channel, duration)
 	if len(res.Synced) == 0 {
-		return 0, errors.New("lirik ini tidak sinkron")
+		return 0, errors.New("these lyrics are not synced")
 	}
 	if res.ID != id {
-		return 0, errors.New("lirik sudah berganti")
+		return 0, errors.New("the lyrics have changed")
 	}
 	offset = math.Round(math.Max(-MaxOffset, math.Min(MaxOffset, offset))*10) / 10
 	if offset == 0 {
@@ -288,7 +288,7 @@ func (c *Client) SetOffset(ctx context.Context, videoID, title, channel string, 
 	defer c.mu.Unlock()
 	ch := c.choices[videoID]
 	if ch.Mode == ModePick && ch.ID != id || ch.Mode == ModeNone {
-		return 0, errors.New("lirik sudah berganti") // changed during the lookup
+		return 0, errors.New("the lyrics have changed") // changed during the lookup
 	}
 	ch.Offset, ch.Rec = offset, id
 	if offset == 0 {
@@ -315,7 +315,7 @@ func (c *Client) Set(ctx context.Context, videoID, mode string, id int, duration
 	switch mode {
 	case ModePick:
 		if id <= 0 {
-			return Result{}, errors.New("id lirik tidak valid")
+			return Result{}, errors.New("invalid lyrics id")
 		}
 		fctx, cancel := context.WithTimeout(ctx, fetchBudget)
 		var err error
@@ -328,7 +328,7 @@ func (c *Client) Set(ctx context.Context, videoID, mode string, id int, duration
 		res = Result{Source: SourceNone}
 	case ModeAuto:
 	default:
-		return Result{}, fmt.Errorf("mode lirik tidak dikenal: %q", mode)
+		return Result{}, fmt.Errorf("unknown lyrics mode: %q", mode)
 	}
 
 	c.mu.Lock()
@@ -358,12 +358,12 @@ func (c *Client) fetchID(ctx context.Context, id int, duration float64) (Result,
 	var rec record
 	if err := c.getJSON(ctx, "/api/get/"+strconv.Itoa(id), nil, &rec); err != nil {
 		if errors.Is(err, errNotFound) {
-			return Result{}, errors.New("lirik tidak ada di LRCLIB")
+			return Result{}, errors.New("lyrics not found on LRCLIB")
 		}
 		return Result{}, err
 	}
 	if !rec.usable() {
-		return Result{}, errors.New("record ini tidak punya lirik")
+		return Result{}, errors.New("this record has no lyrics")
 	}
 	res := build(rec, duration)
 	res.Source = SourceManual
