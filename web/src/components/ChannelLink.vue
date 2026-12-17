@@ -7,7 +7,7 @@ import { channelTarget, requestChannel } from '../composables/channel'
 const props = defineProps<{ name: string; id?: string }>()
 const target = computed(() => channelTarget(props.name, props.id))
 const label = computed(() =>
-  target.value?.kind === 'search' ? `Cari lagu dari ${target.value.q}` : `Buka channel ${props.name}`,
+  target.value?.kind === 'search' ? `Search songs by ${target.value.q}` : `Open channel ${props.name}`,
 )
 </script>
 

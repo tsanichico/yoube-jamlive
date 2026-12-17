@@ -137,7 +137,7 @@ onBeforeUnmount(() => {
 <template>
   <section
     ref="root"
-    :aria-label="sheet ? 'Pemutar' : undefined"
+    :aria-label="sheet ? 'Player' : undefined"
     :aria-labelledby="sheet ? undefined : 'stage-title'"
     :role="sheet && open ? 'dialog' : undefined"
     :aria-modal="sheet && open ? 'true' : undefined"
@@ -181,7 +181,7 @@ onBeforeUnmount(() => {
           <button
             ref="closeBtn"
             class="press -ml-2 flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-white/10 hover:text-fg"
-            aria-label="Tutup pemutar"
+            aria-label="Close the player"
             @click="emit('close')"
           >
             <Icon name="chevronDown" :size="26" />
@@ -190,11 +190,11 @@ onBeforeUnmount(() => {
       </div>
       <!-- desktop: the column's title. It also leaves Santa room to land on the video below -->
       <div v-else class="flex h-11 shrink-0 items-center justify-between gap-2 pl-2">
-        <h2 id="stage-title" class="text-[17px] font-semibold">Sedang diputar</h2>
+        <h2 id="stage-title" class="text-[17px] font-semibold">Now playing</h2>
         <button
           class="press flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-white/10 hover:text-fg"
-          :aria-label="theater ? 'Kecilkan video' : 'Besarkan video'"
-          :title="theater ? 'Kecilkan video (Esc)' : 'Besarkan video'"
+          :aria-label="theater ? 'Shrink the video' : 'Enlarge the video'"
+          :title="theater ? 'Shrink the video (Esc)' : 'Enlarge the video'"
           @click="emit('theater', !theater)"
         >
           <Icon :name="theater ? 'shrink' : 'expand'" :size="20" />
@@ -240,8 +240,8 @@ onBeforeUnmount(() => {
             class="press absolute right-3 top-3 z-20 flex h-11 w-11 items-center justify-center rounded-full"
             :class="showLyrics ? 'bg-white text-[#16141c] shadow-[0_6px_16px_-8px_rgb(0_0_0/0.6)]' : 'glass-clear text-fg hover:bg-white/[0.12]'"
             :aria-pressed="showLyrics"
-            :aria-label="showLyrics ? 'Sembunyikan lirik' : 'Tampilkan lirik'"
-            :title="showLyrics ? 'Sembunyikan lirik' : 'Tampilkan lirik'"
+            :aria-label="showLyrics ? 'Hide lyrics' : 'Show lyrics'"
+            :title="showLyrics ? 'Hide lyrics' : 'Show lyrics'"
             @click="showLyrics = !showLyrics"
           >
             <Icon name="lyrics" :size="20" />
@@ -294,9 +294,9 @@ onBeforeUnmount(() => {
           </span>
           <span class="min-w-0 flex-1">
             <span class="block text-[13px] font-medium text-muted">
-              {{ upNext ? `Berikutnya · ${queueLen} lagu` : 'Antrian kosong' }}
+              {{ upNext ? `Up next · ${queueLen} ${queueLen === 1 ? 'song' : 'songs'}` : 'The queue is empty' }}
             </span>
-            <MarqueeText :text="upNext ? upNext.title : 'Buka antrian untuk menambah lagu'" class="text-[15px] font-medium" />
+            <MarqueeText :text="upNext ? upNext.title : 'Open the queue to add songs'" class="text-[15px] font-medium" />
           </span>
           <span class="flex shrink-0 flex-col items-end gap-0.5 text-[13px] text-muted">
             <span v-if="upNext?.duration" class="tabular-nums">{{ fmtTime(upNext.duration) }}</span>

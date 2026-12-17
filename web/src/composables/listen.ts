@@ -1,6 +1,6 @@
 import { ref, watch } from 'vue'
 
-// "Dengar di sini": shared between VideoPane (drives the IFrame audio) and
+// "Listen here": shared between VideoPane (drives the IFrame audio) and
 // ListenControl (the button in the player stage).
 export const listening = ref(false)
 

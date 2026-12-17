@@ -410,3 +410,14 @@ A room-wide theme the host switches on in "Kontrol host" (`State.christmas`, per
 - **Don't** use rose for decoration, headings, links or non-selected states.
 - **Don't** use `faint` for placeholders; placeholders are `muted`.
 - **Don't** fall back to grey cards with one accent; that is the category default this room refuses.
+
+
+## Twitch skin
+A per-device skin (`composables/skin.ts`, `yoube.skin2`, off by default, switch "Gaya Twitch" in Setelan; on gives this look, off is the glass look above). It sets `data-skin="twitch"` on `<html>` and only overrides tokens and materials in `style.css`: background `#0e0e10`, flat panels `#18181b` with a 1px `#26262c` ring (no blur, no glow), raised fills `#26262c`, dialogs `#1f1f23`, text `#efeff1` / muted `#adadb8`, accent purple (`#bf94ff` for icons and progress, `#9147ff` for filled controls; the Christmas theme keeps its red). The song-colour backdrop is hidden (`.ambient-color`; the fireflies canvas is only made invisible because the snow canvas is sized from it). On desktop (`.app-grid`) the rail, the page, the "Sedang diputar" column and the player bar are one flat `#18181b` surface: no gaps, no outer padding, no rounded or floating panels, no rings or dividers between them. Corners shrink: 28/22/20/18/16/14px become 6px, 12/10/9px become 4px; pills and avatars stay round. The active tab shows a 3px purple bar (left edge in the rail, under the tab in the dock). The now-playing block gains a red LIVE tag (grey "Jeda" when paused) and the member count as "N menonton", and the bar visualizer takes a purple mesh.
+
+On desktop the Twitch skin is one flush surface: no grid gap, no outer padding, no radius, no floating panels. Regions are told apart by Twitch's own fills and one 1px `#2f2f35` stroke (inset box-shadow, so no layout shift): page `#0e0e10`, side rail `#1f1f23` (stroke on its right), "Sedang diputar" column and player bar `#18181b` (stroke on the left / top). Selectors live in the `.app-grid` block at the end of `style.css`.
+
+## Open State skin
+Default look (`skin` in `composables/skin.ts`, key `yoube.skin3`; Setelan > Gaya Open State), after openstatemusic.com. Pure black `#000`, white text, muted `#b3b3b3`, hairlines `#333`, accent white (primary buttons white with black text, capitals). Space Mono for everything, Doto (dot matrix) for titles in capitals ending in `_`; nav labels 10px capitals. No radius anywhere, one flush desktop surface with 1px strokes. Fonts are self-hosted in `web/public/fonts` (OFL) so the LAN needs no internet. The visualizer uses a white/grey mesh.
+
+Background: `#131316` (not pure black) with two faint white corner glows. A dot grid and a light that followed the mouse were tried and turned off.

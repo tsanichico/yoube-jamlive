@@ -128,7 +128,7 @@ func TestChatModeration(t *testing.T) {
 	if len(r.chat) != 0 || string(out.all[len(out.all)-1].Payload) != "[]" {
 		t.Fatalf("after clear: %+v", r.chat)
 	}
-	if len(r.auditLog) != 2 || r.auditLog[0].Detail != "Ani" || r.auditLog[1].Detail != "1 pesan" {
+	if len(r.auditLog) != 2 || r.auditLog[0].Detail != "Ani" || r.auditLog[1].Detail != "1 message" {
 		t.Fatalf("audit = %+v", r.auditLog)
 	}
 	b, _ := json.Marshal(r.auditLog)

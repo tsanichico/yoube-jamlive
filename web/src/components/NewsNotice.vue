@@ -31,21 +31,21 @@ onBeforeUnmount(hold)
   >
     <Icon name="gift" :size="18" class="mr-1.5 text-muted" />
     <p class="min-w-0 flex-1">
-      <span class="block text-sm font-medium">Ada pembaruan</span>
-      <span class="block text-[12px] tabular-nums text-muted">{{ unseenCount }} hal baru</span>
+      <span class="block text-sm font-medium">What's new</span>
+      <span class="block text-[12px] tabular-nums text-muted">{{ unseenCount }} new</span>
     </p>
     <button
       type="button"
       class="press fill-glass h-11 shrink-0 rounded-full px-4 text-[13px] font-medium hover:bg-white/[0.12]"
-      aria-label="Lihat yang baru"
+      aria-label="See what's new"
       @click="emit('open')"
     >
-      Lihat
+      View
     </button>
     <button
       type="button"
       class="press flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-white/10 hover:text-fg"
-      aria-label="Tutup kabar pembaruan"
+      aria-label="Dismiss the update notice"
       @click="markSeen"
     >
       <Icon name="x" :size="18" />

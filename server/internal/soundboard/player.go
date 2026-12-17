@@ -12,7 +12,7 @@ import (
 // host; extra presses are dropped.
 const maxPlaying = 4
 
-var ErrBusy = errors.New("terlalu banyak suara sekaligus")
+var ErrBusy = errors.New("too many sounds at once")
 
 // Player plays a local audio file on the host through PipeWire, as a one-shot
 // process separate from the mpv decks (it never touches room state).
@@ -39,7 +39,7 @@ func NewPlayer(log *slog.Logger) (*Player, error) {
 		p.bin, p.args = bin, []string{"--no-video", "--really-quiet", "--no-terminal"}
 		return p, nil
 	}
-	return nil, errors.New("pw-play atau mpv tidak ditemukan")
+	return nil, errors.New("pw-play or mpv not found")
 }
 
 // Epoch identifies the current stop generation. Take it before a slow step

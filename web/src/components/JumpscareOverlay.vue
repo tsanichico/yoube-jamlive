@@ -6,6 +6,6 @@ import { scare } from '../composables/jumpscare'
 
 <template>
   <div v-if="scare" class="fixed inset-0 z-[100] bg-black" role="alert">
-    <img :src="scare" alt="Jumpscare dari host" class="h-full w-full object-cover" />
+    <img :src="scare" alt="Jumpscare from the host" class="h-full w-full object-cover" />
   </div>
 </template>

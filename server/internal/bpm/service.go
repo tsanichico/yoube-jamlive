@@ -47,6 +47,7 @@ type Service struct {
 	mu      sync.Mutex
 	cache   map[string]entry
 	waiters map[string][]func(Grid)
+	urgent  map[string]chan struct{} // closed: skip the line, run now
 }
 
 type entry struct {
@@ -66,6 +67,7 @@ func NewService(ctx context.Context, ffmpegPath string, src Source, workers int,
 		sem:     make(chan struct{}, max(1, workers)),
 		cache:   map[string]entry{},
 		waiters: map[string][]func(Grid){},
+		urgent:  map[string]chan struct{}{},
 	}
 }
 
@@ -79,7 +81,26 @@ func (s *Service) Request(videoID string, duration float64, cb func(float64)) {
 
 // RequestGrid is Request with the whole beat grid (zero Grid = unknown).
 func (s *Service) RequestGrid(videoID string, duration float64, cb func(Grid)) {
+	s.request(videoID, duration, false, cb)
+}
+
+// RequestGridNow is RequestGrid for the song playing right now: it does not
+// wait behind the rest of the queue, even if it is already waiting there.
+func (s *Service) RequestGridNow(videoID string, duration float64, cb func(Grid)) {
+	s.request(videoID, duration, true, cb)
+}
+
+func (s *Service) request(videoID string, duration float64, now bool, cb func(Grid)) {
 	s.mu.Lock()
+	if now {
+		if ch, ok := s.urgent[videoID]; ok {
+			select {
+			case <-ch:
+			default:
+				close(ch)
+			}
+		}
+	}
 	if e, ok := s.cache[videoID]; ok && (e.grid.BPM > 0 || time.Since(e.at) < retryFailedAt) {
 		s.mu.Unlock()
 		go cb(e.grid)
@@ -91,14 +112,20 @@ func (s *Service) RequestGrid(videoID string, duration float64, cb func(Grid)) {
 		return
 	}
 	s.waiters[videoID] = []func(Grid){cb}
+	ch := make(chan struct{})
+	if now {
+		close(ch)
+	}
+	s.urgent[videoID] = ch
 	s.mu.Unlock()
-	go s.work(videoID, duration)
+	go s.work(videoID, duration, ch)
 }
 
-func (s *Service) work(videoID string, duration float64) {
+func (s *Service) work(videoID string, duration float64, urgent <-chan struct{}) {
 	select {
 	case s.sem <- struct{}{}:
 		defer func() { <-s.sem }()
+	case <-urgent:
 	case <-s.ctx.Done():
 		s.finish(videoID, Grid{}, false)
 		return
@@ -119,6 +146,7 @@ func (s *Service) finish(videoID string, g Grid, cache bool) {
 	}
 	cbs := s.waiters[videoID]
 	delete(s.waiters, videoID)
+	delete(s.urgent, videoID)
 	s.mu.Unlock()
 	for _, cb := range cbs {
 		go cb(g)

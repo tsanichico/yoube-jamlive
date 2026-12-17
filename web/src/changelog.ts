@@ -1,8 +1,8 @@
 // What changed, newest first. Shown to every device once per release (notice
-// card + "Yang baru" dialog; see composables/news.ts).
+// card + "What's new" dialog; see composables/news.ts).
 //
 // Shipping something users can see or use? Add a release at the TOP with the
-// next id. Write for the guests in the room, in Indonesian, one short sentence
+// next id. Write for the guests in the room, in English, one short sentence
 // per item: what it is and where to find it. Fixes nobody would notice need no
 // entry.
 
@@ -15,6 +15,14 @@ export interface Release {
 }
 
 export const releases: Release[] = [
+  {
+    id: 12,
+    date: '2026-12-17',
+    items: [
+      'New look: black and white with thin lines and monospace type. Switch skins in Settings.',
+      'The seek bar waveform is back on shared servers, and tries again if the song was not ready yet.',
+    ],
+  },
   {
     id: 11,
     date: '2026-12-16',
@@ -50,56 +58,58 @@ export const releases: Release[] = [
     id: 7,
     date: '2026-12-07',
     items: [
-      'Tampilan baru di laptop: menu pindah ke rel di kiri, tombol putar dan garis waktu ke bar di bawah, dan video beserta lagu berikutnya ke kolom kanan.',
-      'Di laptop, video bisa dibesarkan lewat tombol di pojok kolom "Sedang diputar". Tekan Esc untuk mengecilkannya lagi.',
-      'Di HP, Audio dan Orang sekarang ada di tab Lainnya.',
-      'Halaman Setelan baru untuk hal yang hanya berlaku di perangkatmu: nama, lirik, latar bergerak, dan Animasi Natal. Daftar "Yang baru" juga pindah ke sana.',
-      'Ada bar visualizer di bawah judul lagu: 32 bar yang bergerak halus mengikuti lagu yang diputar, pas dengan posisinya, di atas daftar lagu berikutnya. Bisa dimatikan per perangkat di Setelan.',
-      'Sinkron BPM sekarang juga menyelaraskan ketukan: lagu berikutnya masuk tepat di ketukan lagu yang sedang diputar, seperti beat sync di aplikasi DJ, bukan hanya menyamakan tempo. Berlaku untuk semua lagu yang BPM-nya terdeteksi, baik saat lagu habis maupun saat menekan Next. Tanda "Beat sync" muncul di samping judul selama lagu itu masuk.',
+      'New layout on laptops: the menu moves to a rail on the left, the play button and timeline to a bar at the bottom, and the video with the next songs to the right column.',
+      'On laptops the video can be enlarged with the button in the corner of the "Now playing" column. Press Esc to shrink it again.',
+      'On phones, Audio and People now live in the More tab.',
+      'A new Settings page for things that only apply to your device: name, lyrics, moving backdrop and Christmas motion. The "What\'s new" list moved there too.',
+      'A new Open State look: soft dark backdrop, mono and dot-matrix type, thin lines, sharp corners. It is the default; switch with Settings > Open State style or Twitch style.',
+      'An optional Twitch look: flat dark panels, a purple accent, smaller corners and a Live tag with the viewer count. Turn it on in Settings > Twitch style; the glass look stays the default.',
+      'There is a bar visualizer under the song title: 32 bars that move smoothly with the song, exactly at its position, above the list of next songs. It can be turned off per device in Settings.',
+      'BPM sync now lines up the beats too: the next song comes in right on the beat of the song that is playing, like beat sync in a DJ app, instead of only matching the tempo. It works for every song whose BPM is detected, both when a song ends and when you press Next. The "Beat sync" tag stays lit next to the title for as long as a song that came in this way plays, and disappears when the next song is not lined up. The BPM of the current song also shows under the title.',
     ],
   },
   {
     id: 6,
     date: '2026-12-07',
     items: [
-      'Saat Tema Natal menyala, pohon natal di bawah antrian (layar lebar) bergoyang tertiup angin. Sinterklas mendarat dulu di salju di antara pohon itu, lalu terbang ke atas video.',
+      'While the Christmas theme is on, the Christmas trees under the queue (wide screens) sway in the wind. Santa lands on the snow between the trees first, then flies up to the video.',
     ],
   },
   {
     id: 5,
     date: '2026-12-07',
     items: [
-      'Tab Cari sekarang juga menemukan channel. Ketuk channelnya untuk melihat videonya, urut Populer atau Terbaru.',
-      'Nama channel di hasil cari, antrian, dan lagu yang sedang diputar bisa diketuk untuk membuka video channel itu.',
-      'Setiap lagu sekarang menunjukkan kapan videonya diunggah.',
-      'Tempel link channel YouTube di kolom Cari untuk langsung membukanya.',
+      'The Search tab now finds channels too. Tap a channel to see its videos, sorted Popular or Newest.',
+      'Channel names in search results, the queue and the current song can be tapped to open that channel\'s videos.',
+      'Every song now shows when its video was uploaded.',
+      'Paste a YouTube channel link into the Search field to open it right away.',
     ],
   },
   {
     id: 4,
     date: '2026-12-07',
-    items: ['Sinterklas sekarang datang bersamaan di semua perangkat.'],
+    items: ['Santa now arrives at the same moment on every device.'],
   },
   {
     id: 3,
     date: '2026-12-07',
-    items: ['Saat Tema Natal menyala, sinterklas dan keretanya sesekali mampir mendarat di atas video.'],
+    items: ['While the Christmas theme is on, Santa and his sleigh occasionally drop by and land on the video.'],
   },
   {
     id: 2,
     date: '2026-12-07',
     items: [
-      'Garis waktu lagu sekarang berbentuk gelombang suara lagunya. Geser atau ketuk untuk pindah ke bagian lain.',
-      'Setiap ada pembaruan, kamu dapat kabar singkat soal apa yang baru. Daftar lengkapnya ada di tab Orang.',
-      'Halaman yang masih terbuka saat host diperbarui akan menawarkan muat ulang.',
+      'The song timeline is now the song\'s own waveform. Drag or tap to jump to another part.',
+      'After every update you get a short note about what is new. The full list is in the People tab.',
+      'Pages that are still open when the host updates will offer to reload.',
     ],
   },
   {
     id: 1,
     date: '2026-12-05',
     items: [
-      'Tema Natal: host bisa menyalakannya dari Kontrol host. Ada salju, lampu hias, dan konfeti saat lagu ditambah.',
-      'Animasi Natal bisa dimatikan per perangkat di tab Audio.',
+      'Christmas theme: the host can turn it on from Host controls. It adds snow, string lights and confetti when a song is added.',
+      'Christmas motion can be turned off per device in the Audio tab.',
     ],
   },
 ]

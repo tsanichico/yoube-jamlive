@@ -14,7 +14,7 @@ import (
 // Only events from the active deck drive room state.
 
 const (
-	crossfadeMax     = 12               // seconds, UI upper bound
+	crossfadeMax     = 17               // seconds, UI upper bound
 	crossfadeDefault = 6                // seconds, when nothing was saved
 	preloadLead      = 20 * time.Second // preload this long before the fade starts
 	skipFadeMax      = 3 * time.Second  // manual next/prev/playNow fade cap
@@ -319,13 +319,14 @@ func (r *Room) endFade(restore bool) {
 // crossfaded; a matching preload is reused either way.
 func (r *Room) swapTo(it Item, start float64, dur time.Duration) error {
 	r.retried = false
-	r.wantBPM(it)
+	r.wantBPMAs(true, it)
 	wantStart := start
 	speed := r.nextTempo // set by autoCrossfade only
 	r.nextTempo = 0
 	align := r.nextAlign
 	r.nextAlign = false
 	r.beat = beatTrack{}
+	r.setBeatSync(false) // set again below once this one is lined up
 	from := r.st.Current
 	r.tempo = tempo{}
 	gain := r.gainAct
@@ -464,9 +465,6 @@ func (r *Room) tick() {
 	}
 	r.tickTempo()
 	r.tickBeat()
-	if r.st.BeatSync && r.fade.out < 0 && !r.tempo.active {
-		r.setBeatSync(false) // the fade and any tempo ramp are over
-	}
 	r.applyDJ() // no-op unless a deck's filter graph was rebuilt
 	r.autoCrossfade()
 }

@@ -146,7 +146,7 @@ type chanPage struct {
 // Auto-generated "Artist - Topic" channels have neither list: they fail here.
 func (c *Client) ChannelVideos(ctx context.Context, id, order string, offset, n int) (vids []Video, more bool, err error) {
 	if !ValidChannelID(id) {
-		return nil, false, errors.New("id channel tidak valid")
+		return nil, false, errors.New("invalid channel id")
 	}
 	if n <= 0 {
 		return nil, false, nil
@@ -169,7 +169,7 @@ func (c *Client) ChannelVideos(ctx context.Context, id, order string, offset, n 
 		"https://www.youtube.com/playlist?list="+list)...)
 	if err != nil {
 		if strings.Contains(err.Error(), "does not exist") {
-			err = errors.New("channel ini tidak punya daftar video")
+			err = errors.New("this channel has no video list")
 		}
 		return nil, false, err
 	}
@@ -201,7 +201,7 @@ func (c *Client) ChannelVideos(ctx context.Context, id, order string, offset, n 
 // when YouTube shows it, the subscriber count.
 func (c *Client) ChannelInfo(ctx context.Context, id string) (ChannelHit, error) {
 	if !ValidChannelID(id) {
-		return ChannelHit{}, errors.New("id channel tidak valid")
+		return ChannelHit{}, errors.New("invalid channel id")
 	}
 	if h, ok := c.chInfo.get(id, 30*time.Minute); ok {
 		return h, nil
@@ -238,7 +238,7 @@ func (c *Client) ChannelInfo(ctx context.Context, id string) (ChannelHit, error)
 // ResolveHandle turns a channel handle ("@name") into its channel id.
 func (c *Client) ResolveHandle(ctx context.Context, handle string) (string, error) {
 	if !handleRe.MatchString(handle) {
-		return "", errors.New("nama channel tidak valid")
+		return "", errors.New("invalid channel name")
 	}
 	key := strings.ToLower(handle)
 	if id, ok := c.handles.get(key, 30*time.Minute); ok {
@@ -258,7 +258,7 @@ func (c *Client) ResolveHandle(ctx context.Context, handle string) (string, erro
 		return "", err
 	}
 	if !ValidChannelID(res.ChannelID) {
-		return "", errors.New("channel tidak ditemukan")
+		return "", errors.New("channel not found")
 	}
 	c.handles.put(key, 30*time.Minute, res.ChannelID)
 	return res.ChannelID, nil

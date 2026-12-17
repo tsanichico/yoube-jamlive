@@ -95,7 +95,7 @@ func (r *Room) auditBefore(env Envelope) auditPre {
 			return auditPre{detail: r.queueTitle(p.ID), queue: queueIDs(r.st.Queue)}
 		}
 	case "queue.clear":
-		return auditPre{detail: fmt.Sprintf("%d lagu", len(r.st.Queue))}
+		return auditPre{detail: count(len(r.st.Queue), "song", "songs")}
 	// Message text is deliberately left out of the log: it is saved to disk.
 	case "chat.delete":
 		if p, err := decode[struct{ ID string }](env.Payload); err == nil {
@@ -104,7 +104,7 @@ func (r *Room) auditBefore(env Envelope) auditPre {
 			}
 		}
 	case "chat.clear":
-		return auditPre{detail: fmt.Sprintf("%d pesan", len(r.chat))}
+		return auditPre{detail: count(len(r.chat), "message", "messages")}
 	case "reload.all":
 		n := 0
 		for _, m := range r.st.Members {
@@ -112,14 +112,14 @@ func (r *Room) auditBefore(env Envelope) auditPre {
 				n++
 			}
 		}
-		return auditPre{detail: fmt.Sprintf("%d tamu", n)}
+		return auditPre{detail: count(n, "guest", "guests")}
 	case "jumpscare.send":
 		if p, err := decode[struct {
 			Target string `json:"target"`
 			Image  string `json:"image"`
 			Sound  string `json:"sound"`
 		}](env.Payload); err == nil {
-			who := "semua"
+			who := "everyone"
 			if t := r.member(p.Target); t != nil {
 				who = t.Name
 			}
@@ -138,6 +138,14 @@ func (r *Room) auditBefore(env Envelope) auditPre {
 		}
 	}
 	return auditPre{}
+}
+
+// count renders "1 song" / "3 songs".
+func count(n int, one, many string) string {
+	if n == 1 {
+		return "1 " + one
+	}
+	return strconv.Itoa(n) + " " + many
 }
 
 func onOff(b bool) string {
@@ -194,9 +202,9 @@ func (r *Room) auditAfter(actor Member, env Envelope, pre auditPre) {
 		if err != nil {
 			return
 		}
-		detail = "tolak"
+		detail = "no"
 		if p.Yes {
-			detail = "setuju"
+			detail = "yes"
 		}
 	case "bpmSync.set":
 		detail = onOff(r.st.BPMSync)
@@ -237,7 +245,7 @@ func (r *Room) auditEnqueued(clientID string, items []Item) {
 	}
 	detail := items[0].Title
 	if len(items) > 1 {
-		detail = fmt.Sprintf("%d lagu", len(items))
+		detail = count(len(items), "song", "songs")
 	}
 	r.audit(*m, "queue.add", detail, false)
 }

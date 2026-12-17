@@ -24,8 +24,8 @@ const show = computed(() => !!room.state?.current)
           : 'fill-glass text-fg hover:bg-white/[0.12]',
       ]"
       :aria-pressed="listening"
-      :aria-label="compact ? 'Dengar di sini' : undefined"
-      :title="listening ? 'Matikan suara di perangkat ini' : 'Putar suara juga di perangkat ini'"
+      :aria-label="compact ? 'Listen here' : undefined"
+      :title="listening ? 'Turn off sound on this device' : 'Also play sound on this device'"
       @click="listening = !listening"
     >
       <Icon name="headphones" :size="18" />
@@ -40,7 +40,7 @@ const show = computed(() => !!room.state?.current)
       class="slider min-w-0"
       :class="compact ? 'w-20' : 'flex-1 lg:w-24 lg:flex-none'"
       :style="{ '--pct': localVolume + '%' }"
-      aria-label="Volume di perangkat ini"
+      aria-label="Volume on this device"
     />
   </div>
 </template>

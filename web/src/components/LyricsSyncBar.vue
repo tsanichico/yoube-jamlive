@@ -17,12 +17,12 @@ const step = String(OFFSET_STEP).replace('.', ',')
     class="absolute bottom-3 left-1/2 z-20 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 rounded-full p-1"
     :class="flat ? 'bg-[#2a2733] shadow-[inset_0_1px_0_rgb(255_255_255/0.14),inset_0_0_0_0.5px_rgb(255_255_255/0.12),0_10px_24px_-10px_rgb(0_0_0/0.6)]' : 'glass-clear'"
     role="group"
-    aria-label="Sinkron lirik"
+    aria-label="Lyrics sync"
   >
     <button
       class="press flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-fg hover:bg-white/[0.12]"
-      :aria-label="`Lirik lebih awal ${step} detik`"
-      title="Lirik lebih awal"
+      :aria-label="`Lyrics ${step} seconds earlier`"
+      title="Lyrics earlier"
       @click="emit('step', -1)"
     >
       <Icon name="minus" :size="20" />
@@ -30,22 +30,22 @@ const step = String(OFFSET_STEP).replace('.', ',')
     <output
       class="min-w-[4.75rem] text-center text-[13px] font-semibold tabular-nums text-fg"
       aria-live="polite"
-      :title="value > 0 ? 'Lirik digeser lebih lambat' : value < 0 ? 'Lirik digeser lebih awal' : 'Timing asli'"
+      :title="value > 0 ? 'Lyrics shifted later' : value < 0 ? 'Lyrics shifted earlier' : 'Original timing'"
     >
       {{ fmtOffset(value) }}
     </output>
     <button
       class="press flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-fg hover:bg-white/[0.12]"
-      :aria-label="`Lirik lebih lambat ${step} detik`"
-      title="Lirik lebih lambat"
+      :aria-label="`Lyrics ${step} seconds later`"
+      title="Lyrics later"
       @click="emit('step', 1)"
     >
       <Icon name="plus" :size="20" />
     </button>
     <button
       class="press flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-white/[0.12] hover:text-fg disabled:opacity-40 disabled:hover:bg-transparent"
-      aria-label="Kembalikan timing asli"
-      title="Kembalikan timing asli"
+      aria-label="Reset to the original timing"
+      title="Reset to the original timing"
       :disabled="value === 0"
       @click="emit('reset')"
     >
@@ -55,7 +55,7 @@ const step = String(OFFSET_STEP).replace('.', ',')
       class="press ml-0.5 h-11 shrink-0 rounded-full bg-accent-fill px-4 text-[15px] font-semibold text-accent-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.3)]"
       @click="emit('close')"
     >
-      Selesai
+      Done
     </button>
   </div>
 </template>

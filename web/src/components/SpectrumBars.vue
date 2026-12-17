@@ -81,6 +81,24 @@ function draw(now = performance.now()) {
 // A soft mesh of colour poured into the bars: the bars drawn above are the mask
 // (their alpha stays), the blobs drift slowly, and every colour is held low in
 // saturation so the row stays calm.
+const MESH_OPEN = {
+  base: '#d9d9d9',
+  blobs: [
+    ['#ffffff', 0.1, 0.35, 0.5, 0.0],
+    ['#9a9a9a', 0.4, 0.75, 0.45, 1.7],
+    ['#ebebeb', 0.7, 0.3, 0.5, 3.1],
+    ['#bdbdbd', 0.95, 0.7, 0.45, 4.6],
+  ],
+} as const
+const MESH_TWITCH = {
+  base: '#a98ae6',
+  blobs: [
+    ['#c9a8ff', 0.1, 0.35, 0.5, 0.0],
+    ['#8f7be0', 0.4, 0.75, 0.45, 1.7],
+    ['#d79ad0', 0.7, 0.3, 0.5, 3.1],
+    ['#9aa6e8', 0.95, 0.7, 0.45, 4.6],
+  ],
+} as const
 const MESH = {
   base: '#a3a9d4',
   blobs: [
@@ -101,7 +119,8 @@ const MESH = {
 } as const
 function mesh(g: CanvasRenderingContext2D, w: number, h: number, now: number) {
   const xmas = document.documentElement.dataset.theme === 'christmas'
-  const pal = xmas ? MESH.xmas : MESH
+  const twitch = document.documentElement.dataset.skin === 'twitch'
+  const pal = document.documentElement.dataset.skin === 'openstate' ? MESH_OPEN : twitch ? MESH_TWITCH : xmas ? MESH.xmas : MESH
   const t = now / 1000
   g.globalCompositeOperation = 'source-in'
   g.fillStyle = pal.base

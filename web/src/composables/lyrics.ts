@@ -178,10 +178,10 @@ const CONFIRM_MS = 8000
 const round1 = (v: number) => Math.round(v * 10) / 10 || 0
 const clampOffset = (v: number) => round1(Math.max(-MAX_OFFSET, Math.min(MAX_OFFSET, v)))
 
-/** "+1,5 dtk", "−0,5 dtk", "0 dtk" (real minus, Indonesian decimal comma). */
+/** "+1.5 s", "−0.5 s", "0 s" (real minus). */
 export function fmtOffset(v: number): string {
-  if (!v) return '0 dtk'
-  return (v > 0 ? '+' : '−') + Math.abs(v).toFixed(1).replace('.', ',') + ' dtk'
+  if (!v) return '0 s'
+  return (v > 0 ? '+' : '−') + Math.abs(v).toFixed(1) + ' s'
 }
 
 export function useLyricsSync(l: ReturnType<typeof useLyrics>) {

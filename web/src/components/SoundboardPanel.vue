@@ -91,7 +91,7 @@ function stopAll() {
   room.send('sound.stop')
 }
 
-const heading = computed(() => (shownQuery.value ? `Hasil untuk “${shownQuery.value}”` : 'Lagi ramai'))
+const heading = computed(() => (shownQuery.value ? `Results for “${shownQuery.value}”` : 'Trending'))
 </script>
 
 <template>
@@ -102,46 +102,46 @@ const heading = computed(() => (shownQuery.value ? `Hasil untuk “${shownQuery.
         v-model="q"
         type="search"
         enterkeyhint="search"
-        aria-label="Cari suara"
-        placeholder="Cari suara, misalnya vine boom"
+        aria-label="Search sounds"
+        placeholder="Search sounds, e.g. vine boom"
         class="fill-glass h-12 w-full rounded-full pl-11 pr-4 text-[16px] outline-none transition-shadow placeholder:text-muted focus:shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.7)] focus-visible:outline-none"
         @keydown.enter.prevent="searchNow"
       />
     </div>
 
     <p v-if="!canPlay" class="flex items-center gap-1 px-1 text-[13px] text-muted">
-      <Icon name="lock" :size="12" /> Host mengunci soundboard.
+      <Icon name="lock" :size="12" /> The host locked the soundboard.
     </p>
     <div v-else class="flex items-center gap-2 px-1">
-      <p class="min-w-0 flex-1 text-[13px] text-muted">Suara keluar di speaker host, bareng musik.</p>
+      <p class="min-w-0 flex-1 text-[13px] text-muted">Sounds play on the host speaker, along with the music.</p>
       <button
         v-if="room.isHost"
         type="button"
         class="press flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white/[0.07] px-3.5 text-[13px] font-medium text-muted hover:bg-white/10 hover:text-fg"
-        aria-label="Hentikan semua suara soundboard"
+        aria-label="Stop all soundboard sounds"
         @click="stopAll"
       >
         <Icon name="stop" :size="12" /> Stop
       </button>
     </div>
 
-    <div v-if="loading && !sounds.length" class="grid grid-cols-2 gap-2 sm:max-lg:grid-cols-3 lg:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]" aria-busy="true" aria-label="Memuat suara">
+    <div v-if="loading && !sounds.length" class="grid grid-cols-2 gap-2 sm:max-lg:grid-cols-3 lg:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]" aria-busy="true" aria-label="Loading sounds">
       <div v-for="i in 8" :key="i" class="h-[72px] animate-pulse rounded-[18px] bg-white/[0.08]" />
     </div>
 
     <div v-else-if="failed" class="fill-glass flex items-center gap-3 rounded-[18px] p-3">
-      <p class="min-w-0 flex-1 text-sm text-muted">Daftar suara gagal dimuat. Cek koneksi host ke internet.</p>
+      <p class="min-w-0 flex-1 text-sm text-muted">Could not load the sound list. Check the host's internet connection.</p>
       <button
         class="press h-9 shrink-0 rounded-full bg-white/[0.07] px-3.5 text-[13px] font-medium text-muted hover:bg-white/10 hover:text-fg"
         @click="load(q.trim())"
       >
-        Coba lagi
+        Try again
       </button>
     </div>
 
     <template v-else>
       <h2 class="px-1 text-[15px] font-semibold">{{ heading }}</h2>
-      <p v-if="!sounds.length" class="px-1 text-[13px] text-muted">Tidak ada suara untuk “{{ shownQuery }}”. Coba kata lain.</p>
+      <p v-if="!sounds.length" class="px-1 text-[13px] text-muted">No sounds for “{{ shownQuery }}”. Try another word.</p>
       <ul
         v-else
         class="grid grid-cols-2 gap-2 transition-opacity sm:max-lg:grid-cols-3 lg:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]"
@@ -154,7 +154,7 @@ const heading = computed(() => (shownQuery.value ? `Hasil untuk “${shownQuery.
             class="press fill-glass group relative flex min-h-[72px] items-center gap-2.5 rounded-[18px] p-3 text-left transition-shadow hover:bg-white/[0.12] disabled:opacity-40"
             :class="sent.has(s.path) ? 'shadow-[inset_0_0_0_1.5px_rgb(var(--accent-rgb)/0.9)]' : ''"
             :disabled="!canPlay"
-            :aria-label="`Putar suara ${s.title}`"
+            :aria-label="`Play sound ${s.title}`"
             @click="press(s)"
           >
             <span

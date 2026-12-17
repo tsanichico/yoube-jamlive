@@ -491,7 +491,7 @@ func (c *Client) Lookup(ctx context.Context, id string) (Video, error) {
 // runtime, like playback. Close stops the download.
 func (c *Client) AudioStream(ctx context.Context, id string) (io.ReadCloser, error) {
 	if !idRe.MatchString(id) {
-		return nil, errors.New("id video tidak valid")
+		return nil, errors.New("invalid video id")
 	}
 	cmd := exec.CommandContext(ctx, c.Path, "--no-warnings", "--ignore-config", "--no-playlist", "--quiet",
 		"-f", "ba/b", "-o", "-", "https://www.youtube.com/watch?v="+id)
@@ -577,7 +577,7 @@ type vuCall struct {
 // errors are not cached. Concurrent calls for one id share a single yt-dlp run.
 func (c *Client) VideoURL(ctx context.Context, id string) (string, error) {
 	if !idRe.MatchString(id) {
-		return "", errors.New("id video tidak valid")
+		return "", errors.New("invalid video id")
 	}
 	c.mu.Lock()
 	if e, ok := c.vuCache[id]; ok && time.Since(e.at) < videoURLTTL {
@@ -635,5 +635,5 @@ func (c *Client) fetchVideoURL(ctx context.Context, id string) (string, error) {
 			return l, nil
 		}
 	}
-	return "", errors.New("yt-dlp tidak mengembalikan URL video")
+	return "", errors.New("yt-dlp did not return a video URL")
 }

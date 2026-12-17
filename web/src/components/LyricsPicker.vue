@@ -123,17 +123,17 @@ onBeforeUnmount(() => {
 })
 
 const nowLine = computed(() => {
-  if (props.source === 'none') return 'Sekarang: ditandai tanpa lirik'
-  if (!props.currentId) return 'Sekarang: lirik belum ditemukan'
+  if (props.source === 'none') return 'Now: marked as having no lyrics'
+  if (!props.currentId) return 'Now: no lyrics found yet'
   const what = [props.artist, props.track].filter(Boolean).join(' – ')
-  return (props.source === 'manual' ? 'Sekarang (dipilih manual): ' : 'Sekarang (otomatis): ') + what
+  return (props.source === 'manual' ? 'Now (picked manually): ' : 'Now (automatic): ') + what
 })
 
 function diffLabel(c: LyricCandidate): string {
   if (!c.duration || c.diff === 0) return ''
   const s = Math.round(Math.abs(c.diff))
-  if (s === 0) return 'durasi pas'
-  return (c.diff > 0 ? '+' : '−') + s + ' dtk'
+  if (s === 0) return 'same length'
+  return (c.diff > 0 ? '+' : '−') + s + ' s'
 }
 
 const busy = computed(() => pending.value !== null)
@@ -160,12 +160,12 @@ const busy = computed(() => pending.value !== null)
         >
           <header class="flex items-start gap-3 px-5 pb-3 pt-5">
             <div class="min-w-0 flex-1">
-              <h2 id="lyrics-picker-title" class="text-[20px] font-semibold tracking-[-0.015em]">Ganti lirik</h2>
+              <h2 id="lyrics-picker-title" class="text-[20px] font-semibold tracking-[-0.015em]">Change lyrics</h2>
               <p class="mt-0.5 text-balance break-words text-[13px] text-muted">{{ nowLine }}</p>
             </div>
             <button
               class="press -mr-2 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-white/10 hover:text-fg"
-              aria-label="Tutup"
+              aria-label="Close"
               @click="emit('close')"
             >
               <Icon name="x" :size="20" />
@@ -181,8 +181,8 @@ const busy = computed(() => pending.value !== null)
                 type="search"
                 enterkeyhint="search"
                 maxlength="100"
-                placeholder="Artis dan judul lagu"
-                aria-label="Cari lirik di LRCLIB"
+                placeholder="Artist and song title"
+                aria-label="Search lyrics on LRCLIB"
                 class="fill-glass h-12 w-full rounded-full pl-11 pr-4 text-[16px] outline-none placeholder:text-muted focus:shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.7)] focus-visible:outline-none"
               />
             </label>
@@ -191,13 +191,13 @@ const busy = computed(() => pending.value !== null)
               class="press h-12 shrink-0 rounded-full bg-accent-fill px-5 text-[15px] font-semibold text-accent-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.3)] disabled:opacity-40"
               :disabled="!q.trim() || state === 'loading'"
             >
-              Cari
+              Search
             </button>
           </form>
 
           <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-2" :aria-busy="state === 'loading'">
             <!-- loading -->
-            <div v-if="state === 'loading'" class="space-y-1 px-2 py-1" aria-label="Mencari lirik">
+            <div v-if="state === 'loading'" class="space-y-1 px-2 py-1" aria-label="Searching lyrics">
               <div v-for="i in 4" :key="i" class="flex items-center gap-3 py-2.5">
                 <div class="min-w-0 flex-1 space-y-2">
                   <span class="block h-4 w-3/5 animate-pulse rounded-full bg-white/10" :style="{ animationDelay: i * 120 + 'ms' }" />
@@ -209,24 +209,24 @@ const busy = computed(() => pending.value !== null)
             <!-- error / rate limited -->
             <div v-else-if="state === 'error' || state === 'busy'" class="flex flex-col items-center gap-3 px-6 py-10 text-center">
               <p class="text-[15px] font-medium">
-                {{ state === 'busy' ? 'Terlalu cepat. Tunggu sebentar, lalu cari lagi.' : 'LRCLIB tidak bisa dihubungi.' }}
+                {{ state === 'busy' ? 'Too fast. Wait a moment, then search again.' : 'Could not reach LRCLIB.' }}
               </p>
               <button
                 class="press fill-glass h-9 rounded-full px-4 text-[13px] font-medium text-muted hover:text-fg"
                 @click="q.trim() ? submit() : run('')"
               >
-                Coba lagi
+                Try again
               </button>
             </div>
 
             <!-- no hits -->
             <div v-else-if="state === 'ready' && !results.length" class="px-6 py-10 text-center">
-              <p class="text-[15px] font-medium">Tidak ada hasil untuk “{{ searched }}”</p>
-              <p class="mx-auto mt-1 max-w-[34ch] text-[13px] text-muted">Coba tulis judulnya saja, atau ejaan lain dari nama artisnya.</p>
+              <p class="text-[15px] font-medium">No results for “{{ searched }}”</p>
+              <p class="mx-auto mt-1 max-w-[34ch] text-[13px] text-muted">Try just the title, or another spelling of the artist's name.</p>
             </div>
 
             <!-- results -->
-            <ul v-else-if="state === 'ready'" class="space-y-0.5" aria-label="Hasil lirik">
+            <ul v-else-if="state === 'ready'" class="space-y-0.5" aria-label="Lyrics results">
               <li v-for="c in results" :key="c.id">
                 <button
                   class="press flex w-full items-center gap-3 rounded-[18px] px-3 py-2.5 text-left hover:bg-white/[0.06] disabled:cursor-default"
@@ -245,7 +245,7 @@ const busy = computed(() => pending.value !== null)
                         class="rounded-full px-2 py-0.5"
                         :class="c.synced ? 'bg-white/[0.14] text-fg' : 'fill-glass text-muted'"
                       >
-                        {{ c.synced ? 'Sinkron' : 'Teks saja' }}
+                        {{ c.synced ? 'Synced' : 'Text only' }}
                       </span>
                       <span v-if="c.duration">{{ fmtTime(c.duration) }}</span>
                       <span v-if="diffLabel(c)" class="text-faint">{{ diffLabel(c) }}</span>
@@ -255,14 +255,14 @@ const busy = computed(() => pending.value !== null)
                     <span
                       v-if="pending?.mode === 'pick' && pending.id === c.id"
                       class="h-5 w-5 animate-spin rounded-full border-2 border-white/25 border-t-white"
-                      aria-label="Menyimpan"
+                      aria-label="Saving"
                     />
                     <Icon
                       v-else-if="c.id === currentId && source !== 'none'"
                       name="check"
                       :size="20"
                       class="text-accent"
-                      aria-label="Dipakai sekarang"
+                      aria-label="In use now"
                     />
                   </span>
                 </button>
@@ -271,20 +271,20 @@ const busy = computed(() => pending.value !== null)
           </div>
 
           <footer class="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3">
-            <p class="mr-auto text-[12px] text-faint">Berlaku untuk semua orang di room. Sumber: LRCLIB.</p>
+            <p class="mr-auto text-[12px] text-faint">Applies to everyone in the room. Source: LRCLIB.</p>
             <button
               class="press fill-glass h-11 rounded-full px-4 text-[13px] font-medium text-muted hover:text-fg disabled:opacity-40"
               :disabled="busy || source === 'none'"
               @click="choose('none')"
             >
-              {{ pending?.mode === 'none' ? 'Menyimpan…' : 'Tidak ada lirik' }}
+              {{ pending?.mode === 'none' ? 'Saving…' : 'No lyrics' }}
             </button>
             <button
               class="press fill-glass h-11 rounded-full px-4 text-[13px] font-medium text-muted hover:text-fg disabled:opacity-40"
               :disabled="busy || source === 'auto'"
               @click="choose('auto')"
             >
-              {{ pending?.mode === 'auto' ? 'Menyimpan…' : 'Kembali ke otomatis' }}
+              {{ pending?.mode === 'auto' ? 'Saving…' : 'Back to automatic' }}
             </button>
           </footer>
         </div>

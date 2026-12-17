@@ -38,7 +38,7 @@ const showHistory = ref(false)
 const history = computed(() => [...(room.state?.history ?? [])].reverse())
 
 function clearQueue() {
-  if (confirm('Hapus semua lagu di antrian?')) room.send('queue.clear')
+  if (confirm('Remove every song from the queue?')) room.send('queue.clear')
 }
 </script>
 
@@ -46,11 +46,11 @@ function clearQueue() {
   <div class="space-y-3 lg:mx-auto lg:max-w-3xl">
     <div class="flex items-end justify-between gap-3 px-1">
       <div class="min-w-0">
-        <h2 class="text-[20px] font-semibold tracking-[-0.015em]">Berikutnya</h2>
+        <h2 class="text-[20px] font-semibold tracking-[-0.015em]">Up next</h2>
         <p class="text-[13px] text-muted">
-          {{ list.length }} lagu<span v-if="total"> · {{ fmtTime(total) }}</span>
+          {{ list.length }} {{ list.length === 1 ? 'song' : 'songs' }}<span v-if="total"> · {{ fmtTime(total) }}</span>
           <span v-if="room.state?.locks.queue" class="ml-1 inline-flex items-center gap-0.5">
-            · <Icon name="lock" :size="12" /> dikunci host
+            · <Icon name="lock" :size="12" /> locked by the host
           </span>
         </p>
       </div>
@@ -59,7 +59,7 @@ function clearQueue() {
         class="press fill-glass h-8 shrink-0 rounded-full px-3 text-[13px] font-medium text-muted hover:text-fg"
         @click="clearQueue"
       >
-        Kosongkan
+        Clear
       </button>
     </div>
 
@@ -67,12 +67,12 @@ function clearQueue() {
       <span class="fill-glass flex h-14 w-14 items-center justify-center rounded-full text-muted">
         <Icon name="music" :size="26" />
       </span>
-      <p class="text-[15px] text-muted">Antrian kosong. Cari lagu atau tempel link YouTube.</p>
+      <p class="text-[15px] text-muted">The queue is empty. Search for a song or paste a YouTube link.</p>
       <button
         class="press h-10 rounded-full bg-accent-fill px-5 text-sm font-semibold text-accent-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.3)]"
         @click="emit('search')"
       >
-        Cari lagu
+        Search for a song
       </button>
     </div>
 
@@ -94,7 +94,7 @@ function clearQueue() {
           <button
             v-if="canEdit"
             class="handle flex h-11 w-7 shrink-0 cursor-grab touch-none items-center justify-center text-faint hover:text-muted active:cursor-grabbing"
-            aria-label="Geser untuk ubah urutan"
+            aria-label="Drag to reorder"
           >
             <Icon name="grip" :size="18" />
           </button>
@@ -112,7 +112,7 @@ function clearQueue() {
             <p class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-muted">
               <span class="shrink-0 tabular-nums">{{ element.duration ? fmtTime(element.duration) : 'LIVE' }}</span>
               <span v-if="element.views" class="flex shrink-0 items-center gap-1 tabular-nums" :title="fmtViews(element.views)">
-                <Icon name="eye" :size="13" class="opacity-80" /><span class="sr-only">Ditonton </span>{{ fmtCount(element.views) }}
+                <Icon name="eye" :size="13" class="opacity-80" /><span class="sr-only">Views </span>{{ fmtCount(element.views) }}
               </span>
               <BpmTag v-if="element.bpm" :bpm="element.bpm" :shift="index === 0 ? room.state?.nextSync : null" />
               <span v-if="element.addedBy" class="max-w-full break-words">{{ element.addedBy }}</span>
@@ -124,8 +124,8 @@ function clearQueue() {
             <button
               v-if="canPlay"
               class="press flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-white/10 hover:text-fg"
-              :aria-label="`Putar sekarang: ${element.title}`"
-              title="Putar sekarang"
+              :aria-label="`Play now: ${element.title}`"
+              title="Play now"
               @click="room.send('playNow', { id: element.id })"
             >
               <Icon name="play" :size="16" />
@@ -133,8 +133,8 @@ function clearQueue() {
             <button
               v-if="canEdit"
               class="press flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-white/10 hover:text-fg"
-              :aria-label="`Hapus: ${element.title}`"
-              title="Hapus"
+              :aria-label="`Remove: ${element.title}`"
+              title="Remove"
               @click="room.send('queue.remove', { id: element.id })"
             >
               <Icon name="trash" :size="16" />
@@ -150,7 +150,7 @@ function clearQueue() {
         :aria-expanded="showHistory"
         @click="showHistory = !showHistory"
       >
-        {{ showHistory ? 'Sembunyikan' : 'Lihat' }} riwayat ({{ history.length }})
+        {{ showHistory ? 'Hide' : 'Show' }} history ({{ history.length }})
         <Icon name="chevronDown" :size="16" class="transition-transform" :class="showHistory ? 'rotate-180' : ''" />
       </button>
       <ul v-if="showHistory" class="-mx-1 mt-1 space-y-0.5">
@@ -167,8 +167,8 @@ function clearQueue() {
           <button
             v-if="canEdit"
             class="press flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-white/10 hover:text-fg"
-            :aria-label="`Tambah lagi ke antrian: ${it.title}`"
-            title="Tambah lagi ke antrian"
+            :aria-label="`Add to the queue again: ${it.title}`"
+            title="Add to the queue again"
             @click="room.send('queue.add', toAddItem(it))"
           >
             <Icon name="plus" :size="18" />

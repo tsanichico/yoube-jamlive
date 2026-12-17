@@ -17,7 +17,7 @@ const eq = computed(() => room.state?.eq)
 const canEq = computed(() => room.can('eq') && !!eq.value?.available)
 
 // --- crossfade: same local-while-dragging pattern as volume ---
-const CROSSFADE_MAX = 12
+const CROSSFADE_MAX = 17
 const xfDrag = ref<number | null>(null)
 let xfRelease: number | undefined
 const xfShown = computed(() => xfDrag.value ?? room.state?.crossfade ?? 0)
@@ -109,13 +109,13 @@ const fmtGain = (g: number) => (g > 0 ? '+' : '') + g.toFixed(Math.abs(g) < 10 ?
     <!-- Volume (phones) -->
     <section v-if="!isLg" class="space-y-2 pb-5">
       <div class="flex items-center justify-between px-1">
-        <h2 class="text-[17px] font-semibold">Volume host</h2>
+        <h2 class="text-[17px] font-semibold">Host volume</h2>
         <span v-if="room.state?.locks.volume" class="flex items-center gap-1 text-xs text-muted">
-          <Icon name="lock" :size="12" /> dikunci host
+          <Icon name="lock" :size="12" /> locked by the host
         </span>
       </div>
       <p v-if="room.state?.volume && !room.state.volume.available" class="px-1 text-sm text-muted">
-        Kontrol volume (wpctl) tidak tersedia di host.
+        Volume control (wpctl) is not available on the host.
       </p>
       <VolumeControl />
     </section>
@@ -125,7 +125,7 @@ const fmtGain = (g: number) => (g > 0 ? '+' : '') + g.toFixed(Math.abs(g) < 10 ?
       <div class="flex items-center justify-between px-1">
         <h2 class="text-[17px] font-semibold">Crossfade</h2>
         <span class="text-[15px] tabular-nums" :class="xfShown ? 'text-fg' : 'text-muted'">
-          {{ xfShown ? `${xfShown} dtk` : 'Mati' }}
+          {{ xfShown ? `${xfShown} s` : 'Off' }}
         </span>
       </div>
       <input
@@ -137,32 +137,32 @@ const fmtGain = (g: number) => (g > 0 ? '+' : '') + g.toFixed(Math.abs(g) < 10 ?
         :disabled="!room.can('volume')"
         class="slider w-full"
         :style="{ '--pct': (xfShown / CROSSFADE_MAX) * 100 + '%' }"
-        aria-label="Durasi crossfade"
-        :aria-valuetext="xfShown ? `${xfShown} detik` : 'Mati'"
+        aria-label="Crossfade duration"
+        :aria-valuetext="xfShown ? `${xfShown} seconds` : 'Off'"
         @input="onXf"
       />
       <p class="px-1 text-[13px] leading-relaxed text-muted">
-        Lagu berikutnya mulai masuk sebelum lagu sekarang habis. Skip manual memakai fade singkat (maks. 3 detik).
+        The next song starts coming in before the current one ends. A manual skip uses a short fade (3 seconds max).
         <span v-if="room.state?.locks.volume" class="inline-flex items-center gap-0.5">
-          <Icon name="lock" :size="12" /> Dikunci host.
+          <Icon name="lock" :size="12" /> Locked by the host.
         </span>
       </p>
 
       <label class="flex items-center justify-between gap-4 px-1 pt-3">
         <span class="min-w-0">
-          <span class="block text-[15px] font-medium">Sinkron BPM</span>
+          <span class="block text-[15px] font-medium">BPM sync</span>
           <span class="block text-[13px] leading-relaxed text-muted">
             {{
               room.state?.crossfade
-                ? 'Lagu berikutnya disamakan tempo dengan lagu sekarang saat crossfade, lalu pelan-pelan kembali normal. Selisih tempo besar terdengar lebih jelas berubah.'
-                : 'Nyalakan crossfade dulu supaya tempo bisa disamakan.'
+                ? 'During the crossfade the next song is matched to the current song\'s tempo, then slowly returns to normal. A big tempo gap is easier to hear.'
+                : 'Turn on crossfade first so the tempo can be matched.'
             }}
           </span>
         </span>
         <Toggle
           :model-value="!!room.state?.bpmSync"
           :disabled="!room.can('volume') || !room.state?.crossfade"
-          label="Sinkron BPM"
+          label="BPM sync"
           @update:model-value="(on) => room.send('bpmSync.set', { on })"
         />
       </label>
@@ -174,7 +174,7 @@ const fmtGain = (g: number) => (g > 0 ? '+' : '') + g.toFixed(Math.abs(g) < 10 ?
         <h2 class="text-[17px] font-semibold">DJ EQ</h2>
         <div class="flex items-center gap-3">
           <span v-if="room.state?.locks.eq" class="flex items-center gap-1 text-xs text-muted">
-            <Icon name="lock" :size="12" /> dikunci
+            <Icon name="lock" :size="12" /> locked
           </span>
           <button
             class="press h-8 rounded-full px-3 text-xs font-medium text-muted hover:bg-white/10 hover:text-fg disabled:opacity-40"
@@ -212,7 +212,7 @@ const fmtGain = (g: number) => (g > 0 ? '+' : '') + g.toFixed(Math.abs(g) < 10 ?
         <h2 class="text-[17px] font-semibold">{{ dj?.available ? 'Equalizer master' : 'Equalizer' }}</h2>
         <div class="flex items-center gap-3">
           <span v-if="room.state?.locks.eq" class="flex items-center gap-1 text-xs text-muted">
-            <Icon name="lock" :size="12" /> dikunci
+            <Icon name="lock" :size="12" /> locked
           </span>
           <label v-if="eq?.available" class="flex items-center gap-2 text-[15px]">
             <span class="text-muted">Bypass</span>
@@ -227,7 +227,7 @@ const fmtGain = (g: number) => (g > 0 ? '+' : '') + g.toFixed(Math.abs(g) < 10 ?
       </div>
 
       <p v-if="eq && !eq.available" class="fill-glass rounded-[18px] p-3 text-sm text-muted">
-        EasyEffects tidak ditemukan di host, EQ tidak tersedia.
+        EasyEffects was not found on the host, so EQ is unavailable.
       </p>
 
       <template v-else-if="eq">
@@ -277,9 +277,9 @@ const fmtGain = (g: number) => (g > 0 ? '+' : '') + g.toFixed(Math.abs(g) < 10 ?
           </div>
         </div>
         <p class="px-1 text-[13px] leading-relaxed text-muted">
-          <template v-if="dj?.available">Berlaku untuk semua suara host, bukan hanya musik.</template>
-          Menggeser slider menyimpan preset "Yoube Jam Custom" di EasyEffects. Preset lain yang dipilih memuat isinya
-          ke slider bila preset itu memakai EQ 10 band.
+          <template v-if="dj?.available">Applies to all sound on the host, not just the music.</template>
+          Moving a slider saves the "Yoube Jam Custom" preset in EasyEffects. Picking another preset loads its
+          values into the sliders if it uses a 10-band EQ.
         </p>
       </template>
     </section>

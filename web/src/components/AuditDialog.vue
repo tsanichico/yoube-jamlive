@@ -15,84 +15,84 @@ const closeBtn = ref<HTMLButtonElement | null>(null)
 const SHOWN = 300
 
 const verbs: Record<string, (d: string) => string> = {
-  join: (d) => 'masuk sebagai ' + d,
-  leave: () => 'keluar',
-  'queue.add': (d) => 'menambah ' + d,
-  'queue.remove': (d) => 'menghapus ' + d,
-  'queue.move': (d) => 'memindah ' + d,
-  'queue.clear': (d) => 'mengosongkan antrian (' + d + ')',
-  playNow: (d) => 'memutar sekarang ' + d,
-  play: (d) => 'memutar ' + d,
-  pause: (d) => 'menjeda ' + d,
-  next: () => 'lanjut ke lagu berikutnya',
-  prev: () => 'kembali ke lagu sebelumnya',
-  seek: (d) => 'loncat ke ' + d,
+  join: (d) => 'joined as ' + d,
+  leave: () => 'left',
+  'queue.add': (d) => 'added ' + d,
+  'queue.remove': (d) => 'removed ' + d,
+  'queue.move': (d) => 'moved ' + d,
+  'queue.clear': (d) => 'cleared the queue (' + d + ')',
+  playNow: (d) => 'played now ' + d,
+  play: (d) => 'played ' + d,
+  pause: (d) => 'paused ' + d,
+  next: () => 'skipped to the next song',
+  prev: () => 'went back to the previous song',
+  seek: (d) => 'jumped to ' + d,
   'volume.set': (d) => 'volume ' + d,
   'volume.mute': (d) => (d === 'on' ? 'mute' : 'unmute'),
   'crossfade.set': (d) => 'crossfade ' + d,
-  'bpmSync.set': (d) => 'sinkron BPM ' + d,
+  'bpmSync.set': (d) => 'BPM sync ' + d,
   'eq.preset': (d) => 'preset EQ ' + d,
-  'eq.bands': () => 'mengubah band EQ',
+  'eq.bands': () => 'changed the EQ bands',
   'eq.bypass': (d) => 'bypass EQ ' + d,
-  'sound.play': (d) => 'memutar suara ' + d,
-  'sound.stop': () => 'menghentikan soundboard',
+  'sound.play': (d) => 'played sound ' + d,
+  'sound.stop': () => 'stopped the soundboard',
   'lyrics.set': (d) =>
-    d === 'tanpa lirik' ? 'menandai lagu tanpa lirik' : d === 'otomatis' ? 'mengembalikan lirik ke otomatis' : 'memilih lirik ' + d,
+    d === 'no lyrics' ? 'marked the song as having no lyrics' : d === 'automatic' ? 'set the lyrics back to automatic' : 'chose lyrics ' + d,
   'lyrics.offset': (d) => {
-    const v = parseFloat(d) // server sends "+1.5 dtk"
-    return !v ? 'mengembalikan timing lirik asli' : 'menggeser lirik ' + d.replace('.', ',').replace('-', '−')
+    const v = parseFloat(d) // server sends "+1.5 s"
+    return !v ? 'reset the lyrics timing' : 'shifted the lyrics ' + d.replace('-', '−')
   },
-  'jumpscare.send': (d) => 'jumpscare ke ' + d,
-  'reload.all': (d) => 'memuat ulang web ' + d,
-  'vote.start': (d) => 'mengajukan vote ' + (attempts[d] ?? d),
-  'vote.cast': (d) => 'memberi suara ' + d,
-  'voteMode.set': (d) => 'mode vote ' + d,
-  'christmas.set': (d) => 'tema Natal ' + d,
+  'jumpscare.send': (d) => 'sent a jumpscare to ' + d,
+  'reload.all': (d) => 'reloaded the web page for ' + d,
+  'vote.start': (d) => 'proposed a vote: ' + (attempts[d] ?? d),
+  'vote.cast': (d) => 'voted ' + d,
+  'voteMode.set': (d) => 'vote mode ' + d,
+  'christmas.set': (d) => 'Christmas theme ' + d,
   'lock.set': (d) => {
     const [key, v] = d.split('=')
-    return (v === 'on' ? 'mengunci ' : 'membuka ') + key
+    return (v === 'on' ? 'locked ' : 'unlocked ') + key
   },
-  kick: (d) => 'mengeluarkan ' + d,
-  'audit.clear': () => 'menghapus log',
+  kick: (d) => 'kicked ' + d,
+  'audit.clear': () => 'cleared the log',
 }
 
 // a denied attempt carries no detail (nothing ran), so name the action only
 const attempts: Record<string, string> = {
-  'jumpscare.send': 'mengirim jumpscare',
-  'queue.add': 'menambah lagu',
-  'queue.remove': 'menghapus lagu',
-  'queue.move': 'memindah lagu',
-  'queue.clear': 'mengosongkan antrian',
-  playNow: 'memutar lagu',
-  play: 'memutar',
-  pause: 'menjeda',
-  seek: 'loncat posisi',
-  next: 'lanjut ke lagu berikutnya',
-  prev: 'kembali ke lagu sebelumnya',
-  'volume.set': 'mengubah volume',
+  'jumpscare.send': 'send a jumpscare',
+  'queue.add': 'add a song',
+  'queue.remove': 'remove a song',
+  'queue.move': 'move a song',
+  'queue.clear': 'clear the queue',
+  playNow: 'play a song now',
+  play: 'play',
+  pause: 'pause',
+  seek: 'seek',
+  next: 'skip to the next song',
+  prev: 'go back to the previous song',
+  'volume.set': 'change the volume',
   'volume.mute': 'mute',
-  'crossfade.set': 'mengubah crossfade',
-  'bpmSync.set': 'mengubah sinkron BPM',
-  'eq.preset': 'mengganti preset EQ',
-  'eq.bands': 'mengubah band EQ',
+  'crossfade.set': 'change the crossfade',
+  'bpmSync.set': 'change BPM sync',
+  'eq.preset': 'change the EQ preset',
+  'eq.bands': 'change the EQ bands',
   'eq.bypass': 'bypass EQ',
-  'sound.play': 'memutar suara',
-  'sound.stop': 'menghentikan soundboard',
-  'lyrics.set': 'mengganti lirik',
-  'lyrics.offset': 'menyinkronkan lirik',
-  'vote.cast': 'memberi suara',
-  'voteMode.set': 'mengubah mode vote',
-  'christmas.set': 'mengubah tema Natal',
+  'sound.play': 'play a sound',
+  'sound.stop': 'stop the soundboard',
+  'lyrics.set': 'change the lyrics',
+  'lyrics.offset': 'sync the lyrics',
+  'vote.cast': 'vote',
+  'voteMode.set': 'change vote mode',
+  'christmas.set': 'change the Christmas theme',
 }
 
 function describe(e: AuditEntry): string {
-  if (e.denied) return 'mencoba ' + (attempts[e.action] ?? e.action)
+  if (e.denied) return 'tried to ' + (attempts[e.action] ?? e.action)
   const f = verbs[e.action]
   return f ? f(e.detail) : e.action
 }
 
-const timeFmt = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
-const dayFmt = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' })
+const timeFmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
+const dayFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
 function clock(at: number): string {
   return timeFmt.format(new Date(at)).replaceAll('.', ':')
 }
@@ -118,7 +118,7 @@ const rows = computed(() => {
 })
 
 function clear() {
-  if (confirm('Hapus seluruh log aktivitas?')) room.send('audit.clear')
+  if (confirm('Clear the whole activity log?')) room.send('audit.clear')
 }
 
 function onKey(ev: KeyboardEvent) {
@@ -159,13 +159,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       >
         <header class="flex items-start gap-3 px-5 pb-3 pt-5">
           <div class="min-w-0 flex-1">
-            <h2 id="audit-title" class="text-[20px] font-semibold tracking-[-0.015em]">Log aktivitas</h2>
-            <p class="mt-0.5 text-[13px] text-muted">Siapa melakukan apa, dari perangkat mana. Hanya host yang melihat ini.</p>
+            <h2 id="audit-title" class="text-[20px] font-semibold tracking-[-0.015em]">Activity log</h2>
+            <p class="mt-0.5 text-[13px] text-muted">Who did what, from which device. Only the host sees this.</p>
           </div>
           <button
             ref="closeBtn"
             class="press -mr-2 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-white/10 hover:text-fg"
-            aria-label="Tutup log aktivitas"
+            aria-label="Close activity log"
             @click="emit('close')"
           >
             <Icon name="x" :size="20" />
@@ -178,8 +178,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             <input
               v-model="query"
               type="search"
-              placeholder="Cari nama, aksi, IP, atau perangkat"
-              aria-label="Cari log"
+              placeholder="Search name, action, IP or device"
+              aria-label="Search log"
               class="fill-glass h-12 w-full rounded-full pl-11 pr-4 text-[16px] outline-none placeholder:text-muted focus:shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.7)] focus-visible:outline-none"
             />
           </label>
@@ -189,7 +189,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             :aria-pressed="!onlyDenied"
             @click="onlyDenied = false"
           >
-            Semua {{ room.audit.length }}
+            All {{ room.audit.length }}
           </button>
           <button
             class="press h-9 shrink-0 rounded-full px-4 text-[14px] font-medium tabular-nums"
@@ -197,26 +197,26 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             :aria-pressed="onlyDenied"
             @click="onlyDenied = true"
           >
-            Ditolak {{ deniedCount }}
+            Denied {{ deniedCount }}
           </button>
           <button
             v-if="room.audit.length"
             class="press fill-glass h-9 shrink-0 rounded-full px-4 text-[14px] font-medium text-muted hover:text-fg"
             @click="clear"
           >
-            Hapus log
+            Clear log
           </button>
         </div>
 
         <div class="hidden gap-4 border-t border-line px-5 pb-2 pt-3 text-[12px] font-medium text-faint sm:grid sm:grid-cols-[5.5rem_minmax(0,1fr)_minmax(0,1.5fr)_8rem_minmax(0,1fr)]">
-          <span>Waktu</span><span>Siapa</span><span>Aksi</span><span>IP</span><span>Perangkat</span>
+          <span>Time</span><span>Who</span><span>Action</span><span>IP</span><span>Device</span>
         </div>
 
         <p v-if="!rows.length" class="border-t border-line px-5 py-10 text-center text-[15px] text-muted sm:border-t-0">
           {{
             room.audit.length
-              ? 'Tidak ada yang cocok dengan filter ini.'
-              : 'Belum ada aktivitas. Aksi tamu dan host muncul di sini.'
+              ? 'Nothing matches this filter.'
+              : 'No activity yet. Guest and host actions show up here.'
           }}
         </p>
         <ul v-else class="min-h-0 flex-1 divide-y divide-line overflow-y-auto border-t border-line px-5 sm:border-t-0" role="log" aria-live="polite">
@@ -232,16 +232,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               {{ e.actorName }}<span v-if="e.actorHost" class="ml-1.5 text-[12px] font-medium text-muted">host</span>
             </span>
             <span class="order-3 col-span-2 min-w-0 sm:order-none sm:col-span-1" :class="e.denied ? 'text-amber-300' : 'text-muted'">
-              {{ text }}<span v-if="e.denied" class="ml-1 text-[12px] font-medium">· ditolak, dikunci</span>
+              {{ text }}<span v-if="e.denied" class="ml-1 text-[12px] font-medium">· denied, locked</span>
             </span>
             <span class="order-4 col-span-2 text-[13px] tabular-nums text-faint sm:order-none sm:col-span-1 sm:text-[14px] sm:text-muted">
-              {{ e.ip || '-' }}<span class="sm:hidden"> · {{ e.device || 'perangkat tak dikenal' }}</span>
+              {{ e.ip || '-' }}<span class="sm:hidden"> · {{ e.device || 'unknown device' }}</span>
             </span>
             <span class="hidden min-w-0 text-muted sm:block">{{ e.device || '-' }}</span>
           </li>
         </ul>
         <p v-if="room.audit.length > SHOWN && rows.length >= SHOWN" class="border-t border-line px-5 py-2.5 text-[12px] text-faint">
-          Menampilkan {{ SHOWN }} aksi terbaru.
+          Showing the latest {{ SHOWN }} actions.
         </p>
       </div>
     </div>

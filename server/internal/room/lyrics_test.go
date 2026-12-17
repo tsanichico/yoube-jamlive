@@ -97,7 +97,7 @@ func TestLyricsSetLockedAndNotVoted(t *testing.T) {
 }
 
 func TestLyricsSetFailureToasts(t *testing.T) {
-	r, out, calls := lyricsRoom(errors.New("lirik tidak ada di LRCLIB"))
+	r, out, calls := lyricsRoom(errors.New("lyrics not found on LRCLIB"))
 	if err := send(r, "g", "lyrics.set", `{"videoId":"vid","mode":"pick","id":9}`); err != nil {
 		t.Fatal(err)
 	}
@@ -148,7 +148,7 @@ func TestLyricsOffset(t *testing.T) {
 	if err := json.Unmarshal(out.all[0].Payload, &p); err != nil || p.VideoID != "vid" || p.ID != 42 || p.Offset != 1.5 {
 		t.Fatalf("payload = %+v err=%v", p, err)
 	}
-	if n := len(r.auditLog); n != 1 || r.auditLog[0].Action != "lyrics.offset" || r.auditLog[0].Detail != "+1.5 dtk" {
+	if n := len(r.auditLog); n != 1 || r.auditLog[0].Action != "lyrics.offset" || r.auditLog[0].Detail != "+1.5 s" {
 		t.Fatalf("audit = %+v", r.auditLog)
 	}
 
@@ -185,7 +185,7 @@ func TestLyricsOffsetLockedAndNotVoted(t *testing.T) {
 }
 
 func TestLyricsOffsetFailureToasts(t *testing.T) {
-	r, out, calls := offsetRoom(errors.New("lirik sudah berganti"))
+	r, out, calls := offsetRoom(errors.New("the lyrics have changed"))
 	if err := send(r, "g", "lyrics.offset", `{"videoId":"vid","id":42,"offset":1}`); err != nil {
 		t.Fatal(err)
 	}

@@ -8,12 +8,12 @@ const props = defineProps<{ bpm: number; shift?: number | null }>()
 const shiftText = computed(() => {
   if (!props.shift) return ''
   const pct = (props.shift - 1) * 100
-  const n = Math.abs(pct).toLocaleString('id-ID', { maximumFractionDigits: Math.abs(pct) < 1 ? 1 : 0 })
+  const n = Math.abs(pct).toLocaleString('en-US', { maximumFractionDigits: Math.abs(pct) < 1 ? 1 : 0 })
   return `${pct < 0 ? '−' : '+'}${n}%`
 })
 const label = computed(() =>
   shiftText.value
-    ? `${Math.round(props.bpm)} BPM, tempo disesuaikan ${shiftText.value} saat crossfade`
+    ? `${Math.round(props.bpm)} BPM, tempo adjusted ${shiftText.value} during the crossfade`
     : `${Math.round(props.bpm)} BPM`,
 )
 </script>

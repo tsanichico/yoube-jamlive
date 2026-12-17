@@ -402,7 +402,7 @@ onBeforeUnmount(() => {
   >
     <!-- idle room: rose and deep night (Christmas: red, pine and gold) -->
     <div
-      class="absolute inset-0"
+      class="ambient-color absolute inset-0"
       style="
         background:
           radial-gradient(60% 50% at 18% 12%, var(--idle-1), transparent 70%),
@@ -421,18 +421,18 @@ onBeforeUnmount(() => {
         :key="src"
         :src="src"
         alt=""
-        class="absolute inset-0 h-full w-full scale-150 object-cover opacity-90 blur-[90px] saturate-[1.8]"
+        class="ambient-color absolute inset-0 h-full w-full scale-150 object-cover opacity-90 blur-[90px] saturate-[1.8]"
       />
     </Transition>
     <!-- fireflies: glow with the music, fade away when it stops -->
     <canvas
       ref="canvas"
-      class="absolute inset-0 h-full w-full transition-opacity duration-700 ease-out"
+      class="ambient-flies absolute inset-0 h-full w-full transition-opacity duration-700 ease-out"
       :class="fliesOn ? 'opacity-100' : 'opacity-0'"
     />
     <!-- scrim keeps text on glass legible over any thumbnail -->
     <div
-      class="absolute inset-0"
+      class="ambient-color absolute inset-0"
       style="background: linear-gradient(180deg, rgb(11 10 16 / 0.5) 0%, rgb(11 10 16 / 0.62) 45%, rgb(11 10 16 / 0.82) 100%)"
     />
     <!-- snow: above the scrim so it stays white; the glass still blurs it -->

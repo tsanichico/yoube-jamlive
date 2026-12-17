@@ -120,7 +120,7 @@ func findYtdlp(flagPath string) (string, error) {
 	if st, err := os.Stat(p); err == nil && !st.IsDir() {
 		return p, nil
 	}
-	return "", errors.New("yt-dlp tidak ditemukan; pasang atau pakai -ytdlp")
+	return "", errors.New("yt-dlp not found; install it or pass -ytdlp")
 }
 
 func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsRuntime, sink, eqDir, dataDir, token string, mpvArgs []string, lyricsOn, bpmOn, vizOn, soundOn, djOn, waveOn, barsOn bool, tlsCert, tlsKey string, behindProxy bool, origins []string, headless bool, ytAPIKey string) error {
@@ -202,7 +202,7 @@ func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsR
 			// two workers: analysis is CPU-light and runs behind queue adds
 			bpmSvc = bpm.NewService(ctx, ff, yt.AudioStream, 2, log)
 		} else {
-			log.Warn("ffmpeg tidak ditemukan, sinkron BPM mati")
+			log.Warn("ffmpeg not found, BPM sync is off")
 		}
 	}
 
@@ -215,7 +215,7 @@ func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsR
 		if ff, err := exec.LookPath("ffmpeg"); err == nil {
 			waveSvc = waveform.NewService(ctx, ff, yt.AudioStream, filepath.Join(dataDir, "waveform"), log)
 		} else {
-			log.Warn("ffmpeg tidak ditemukan, waveform mati")
+			log.Warn("ffmpeg not found, waveform is off")
 		}
 	}
 
@@ -224,7 +224,7 @@ func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsR
 		if ff, err := exec.LookPath("ffmpeg"); err == nil {
 			specSvc = spectrum.NewService(ctx, ff, yt.AudioStream, filepath.Join(dataDir, "spectrum"), log)
 		} else {
-			log.Warn("ffmpeg tidak ditemukan, bar visualizer mati")
+			log.Warn("ffmpeg not found, bar visualizer is off")
 		}
 	}
 
@@ -247,7 +247,7 @@ func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsR
 			soundStop = func() { sp.StopAll() }
 		} else {
 			soundOn = false
-			log.Warn("soundboard mati", "err", err)
+			log.Warn("soundboard is off", "err", err)
 		}
 	}
 
@@ -264,7 +264,7 @@ func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsR
 	if lyricsOn {
 		lyr = lyrics.New()
 		if err := lyr.SetStore(filepath.Join(dataDir, "lyrics.json")); err != nil {
-			log.Warn("lyrics: pilihan lirik tidak terbaca", "err", err)
+			log.Warn("lyrics: saved lyric choices could not be read", "err", err)
 		}
 		lyricsSet = func(ctx context.Context, videoID, mode string, id int, dur float64) (string, error) {
 			res, err := lyr.Set(ctx, videoID, mode, id, dur)
@@ -275,9 +275,9 @@ func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsR
 			case lyrics.ModePick:
 				return res.Artist + " – " + res.Track, nil
 			case lyrics.ModeNone:
-				return "tanpa lirik", nil
+				return "no lyrics", nil
 			}
-			return "otomatis", nil
+			return "automatic", nil
 		}
 		lyricsOffset = lyr.SetOffset
 	}
@@ -319,7 +319,7 @@ func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsR
 			go vs.Run(ctx)
 		} else {
 			vizOn = false
-			log.Warn("pw-record tidak ditemukan, visualizer mati")
+			log.Warn("pw-record not found, visualizer is off")
 		}
 	}
 
@@ -339,7 +339,7 @@ func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsR
 	})
 	mux.HandleFunc("/api/jumpscares", func(w http.ResponseWriter, r *http.Request) {
 		if !h.IsHost(r) {
-			http.Error(w, "hanya host", http.StatusForbidden)
+			http.Error(w, "host only", http.StatusForbidden)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -362,7 +362,7 @@ func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsR
 			list, err := sb.List(r.Context(), r.URL.Query().Get("q"))
 			if err != nil {
 				log.Warn("sounds", "err", err)
-				http.Error(w, "gagal mengambil daftar suara", http.StatusBadGateway)
+				http.Error(w, "could not fetch the sound list", http.StatusBadGateway)
 				return
 			}
 			w.Header().Set("Content-Type", "application/json")
@@ -375,11 +375,11 @@ func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsR
 			// can poison the cache or steer what the host sends to LRCLIB.
 			it, ok := rm.CurrentItem()
 			if !ok {
-				http.Error(w, "tidak ada lagu", http.StatusNotFound)
+				http.Error(w, "no song playing", http.StatusNotFound)
 				return
 			}
 			if id := r.URL.Query().Get("videoId"); id != "" && id != it.VideoID {
-				http.Error(w, "lagu sudah berganti", http.StatusConflict)
+				http.Error(w, "the song has changed", http.StatusConflict)
 				return
 			}
 			res := lyr.Lookup(r.Context(), it.VideoID, it.Title, it.Channel, it.Duration)
@@ -397,16 +397,16 @@ func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsR
 		mux.HandleFunc("/api/lyrics/search", func(w http.ResponseWriter, r *http.Request) {
 			it, ok := rm.CurrentItem()
 			if !ok {
-				http.Error(w, "tidak ada lagu", http.StatusNotFound)
+				http.Error(w, "no song playing", http.StatusNotFound)
 				return
 			}
 			if id := r.URL.Query().Get("videoId"); id != "" && id != it.VideoID {
-				http.Error(w, "lagu sudah berganti", http.StatusConflict)
+				http.Error(w, "the song has changed", http.StatusConflict)
 				return
 			}
 			q := r.URL.Query().Get("q")
 			if len([]rune(q)) > lyrics.MaxQueryRunes {
-				http.Error(w, "kata kunci terlalu panjang", http.StatusBadRequest)
+				http.Error(w, "search text is too long", http.StatusBadRequest)
 				return
 			}
 			if !searchGate.allow(h.ClientIP(r)) {
@@ -416,7 +416,7 @@ func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsR
 			query, results, err := lyr.Search(r.Context(), q, it.Title, it.Channel, it.Duration)
 			if err != nil {
 				log.Warn("lyrics search", "err", err)
-				http.Error(w, "gagal mencari di LRCLIB", http.StatusBadGateway)
+				http.Error(w, "could not search LRCLIB", http.StatusBadGateway)
 				return
 			}
 			w.Header().Set("Content-Type", "application/json")
@@ -430,17 +430,17 @@ func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsR
 	mux.HandleFunc("/api/videourl", func(w http.ResponseWriter, r *http.Request) {
 		it, ok := rm.CurrentItem()
 		if !ok {
-			http.Error(w, "tidak ada lagu", http.StatusNotFound)
+			http.Error(w, "no song playing", http.StatusNotFound)
 			return
 		}
 		if id := r.URL.Query().Get("id"); id != "" && id != it.VideoID {
-			http.Error(w, "lagu sudah berganti", http.StatusConflict)
+			http.Error(w, "the song has changed", http.StatusConflict)
 			return
 		}
 		u, err := yt.VideoURL(r.Context(), it.VideoID)
 		if err != nil {
 			log.Warn("videourl", "id", it.VideoID, "err", err)
-			http.Error(w, "gagal mengambil URL video", http.StatusBadGateway)
+			http.Error(w, "could not get the video URL", http.StatusBadGateway)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -500,17 +500,17 @@ func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsR
 	// (fetched early). The video comes from room state, like lyrics.
 	mux.HandleFunc("/api/waveform", func(w http.ResponseWriter, r *http.Request) {
 		if waveSvc == nil {
-			http.Error(w, "waveform mati", http.StatusNotFound)
+			http.Error(w, "waveform is off", http.StatusNotFound)
 			return
 		}
 		it, ok := rm.UpcomingItem(r.URL.Query().Get("videoId"))
 		if !ok {
-			http.Error(w, "lagu sudah berganti", http.StatusConflict)
+			http.Error(w, "the song has changed", http.StatusConflict)
 			return
 		}
 		peaks, err := waveSvc.Get(r.Context(), it.VideoID, it.Duration)
 		if err != nil {
-			http.Error(w, "waveform tidak tersedia", http.StatusNotFound)
+			http.Error(w, "waveform is unavailable", http.StatusNotFound)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -522,17 +522,17 @@ func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsR
 	// waveform: the playing song or the next one, taken from room state.
 	mux.HandleFunc("/api/spectrum", func(w http.ResponseWriter, r *http.Request) {
 		if specSvc == nil {
-			http.Error(w, "spectrum mati", http.StatusNotFound)
+			http.Error(w, "spectrum is off", http.StatusNotFound)
 			return
 		}
 		it, ok := rm.UpcomingItem(r.URL.Query().Get("videoId"))
 		if !ok {
-			http.Error(w, "lagu sudah berganti", http.StatusConflict)
+			http.Error(w, "the song has changed", http.StatusConflict)
 			return
 		}
 		data, err := specSvc.Get(r.Context(), it.VideoID, it.Duration)
 		if err != nil {
-			http.Error(w, "spectrum tidak tersedia", http.StatusNotFound)
+			http.Error(w, "spectrum is unavailable", http.StatusNotFound)
 			return
 		}
 		w.Header().Set("Content-Type", "application/octet-stream")

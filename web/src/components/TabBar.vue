@@ -50,7 +50,7 @@ function onKey(e: KeyboardEvent) {
   >
     <!-- the drop -->
     <span
-      class="pointer-events-none absolute bg-white/[0.14] shadow-[inset_0_1px_0_rgb(255_255_255/0.22),inset_0_0_0_0.5px_rgb(255_255_255/0.12),0_4px_12px_-4px_rgb(0_0_0/0.4)] transition-transform duration-500 ease-drop"
+      class="tab-drop pointer-events-none absolute bg-white/[0.14] shadow-[inset_0_1px_0_rgb(255_255_255/0.22),inset_0_0_0_0.5px_rgb(255_255_255/0.12),0_4px_12px_-4px_rgb(0_0_0/0.4)] transition-transform duration-500 ease-drop"
       :class="rail ? 'inset-x-0 top-0 rounded-[18px]' : 'inset-y-1.5 left-1.5 rounded-full'"
       :style="
         rail

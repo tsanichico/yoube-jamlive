@@ -13,7 +13,7 @@ const room = useRoom()
 
 <template>
   <nav
-    aria-label="Navigasi"
+    aria-label="Navigation"
     class="glass no-scrollbar relative flex min-h-0 flex-col items-center gap-3 overflow-y-auto overflow-x-hidden rounded-[28px] px-2 pb-3 pt-4"
   >
     <FestiveTrim cap />
@@ -41,8 +41,8 @@ const room = useRoom()
         class="absolute -bottom-1 -right-1 h-3 w-3 rounded-full shadow-[0_0_0_2.5px_rgb(38_34_46)]"
         :class="room.connected ? 'bg-emerald-400' : 'animate-pulse bg-amber-400'"
         role="status"
-        :aria-label="room.connected ? 'Terhubung' : 'Menghubungkan…'"
-        :title="room.connected ? 'Terhubung' : 'Menghubungkan…'"
+        :aria-label="room.connected ? 'Connected' : 'Connecting…'"
+        :title="room.connected ? 'Connected' : 'Connecting…'"
       />
     </div>
 
@@ -55,8 +55,8 @@ const room = useRoom()
     </span>
     <button
       class="press fill-glass flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[15px] font-semibold uppercase hover:bg-white/[0.12]"
-      :aria-label="room.name ? `Ganti nama, sekarang ${room.name}` : 'Isi nama'"
-      :title="room.name ? `${room.name} · ganti nama` : 'Isi nama'"
+      :aria-label="room.name ? `Change name, now ${room.name}` : 'Set your name'"
+      :title="room.name ? `${room.name} · change name` : 'Set your name'"
       @click="emit('rename')"
     >
       {{ (room.name || '?').slice(0, 1) }}

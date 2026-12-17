@@ -136,14 +136,13 @@ type Room struct {
 	soundAt  map[string]time.Time // last soundboard press per client
 	lyricsAt map[string]time.Time // last lyrics choice per client
 	offsetAt map[string]time.Time // last lyrics timing shift per client
+	searchAt map[string]time.Time // last search / channel lookup per client
 
 	vote pendingVote // private half of st.Vote, see vote.go
 
 	// chat is the in-memory message history, see chat.go.
 	chat   []ChatMessage
 	chatAt map[string]time.Time // last chat message per client
-	// searchAt is the last search / channel lookup per client.
-	searchAt map[string]time.Time
 
 	// focus is whether each client's window has focus. Host-only, so it is
 	// kept out of State; a client that has not reported yet is absent.
@@ -212,7 +211,7 @@ func (r *Room) do(f func()) {
 func (r *Room) Join(clientID string, isHost bool, info ClientInfo) {
 	r.do(func() {
 		r.clients[clientID] = info
-		r.st.Members = append(r.st.Members, Member{ID: clientID, Name: "Tamu", IsHost: isHost})
+		r.st.Members = append(r.st.Members, Member{ID: clientID, Name: "Guest", IsHost: isHost})
 		r.mark("members")
 		defer r.broadcastIPs() // hosts learn the new IP; a new host gets the full map
 		if isHost {
@@ -364,7 +363,7 @@ func (r *Room) Run() {
 	r.restore()
 	r.initAudio()
 	if cur := r.st.Current; cur != nil {
-		r.wantBPM(*cur)
+		r.wantBPMAs(true, *cur)
 	}
 	r.wantBPM(r.st.Queue...)
 
@@ -379,7 +378,7 @@ func (r *Room) Run() {
 			err = r.cfg.EQ.Load(ctx, audio.CustomPreset)
 		}
 		if err != nil {
-			r.do(func() { r.toastAll("EQ gagal diterapkan: "+err.Error(), "error") })
+			r.do(func() { r.toastAll("EQ could not be applied: "+err.Error(), "error") })
 		}
 	})
 	go r.pollVolume(ctx)
@@ -636,19 +635,21 @@ func (r *Room) load(it Item, start float64, paused bool, extra string) error {
 	d := r.cur()
 	r.tempo = tempo{}
 	r.setSpeed(r.act, 1)
+	r.setBeatSync(false) // a plain load is not lined up with anything
+	r.wantBPMAs(true, it)
 	r.st.Current = &it
 	r.mark("current")
 	r.setClock(start)
 	d.loaded, d.loading, d.buffering, d.paused = false, true, false, paused
 	if !d.up {
 		d.loading = false
-		return fmt.Errorf("player belum siap: %v", player.ErrNotConnected)
+		return fmt.Errorf("player is not ready: %v", player.ErrNotConnected)
 	}
 	r.showVideo(r.act, false)
 	id, err := loadItem(d, it, start, paused, extra)
 	if err != nil {
 		d.loading = false
-		return fmt.Errorf("player belum siap: %v", err)
+		return fmt.Errorf("player is not ready: %v", err)
 	}
 	d.loaded, d.entryID = true, id
 	return nil
@@ -666,6 +667,7 @@ func (r *Room) advance(dur time.Duration) error {
 		r.mark("queue")
 		return r.swapTo(it, 0, dur)
 	}
+	r.setBeatSync(false)
 	r.st.Current = nil
 	r.mark("current")
 	r.tempo = tempo{}
@@ -687,7 +689,7 @@ func (r *Room) advance(dur time.Duration) error {
 func (r *Room) play() error {
 	if r.st.Current == nil {
 		if len(r.st.Queue) == 0 {
-			return fmt.Errorf("queue kosong")
+			return fmt.Errorf("the queue is empty")
 		}
 		return r.advance(0)
 	}
@@ -795,7 +797,7 @@ func (r *Room) onMpv(i int, ev player.Event) {
 		dk.loaded, dk.loading, dk.buffering = false, false, false
 		r.setClock(pos)
 		if r.st.Current != nil {
-			r.toastAll("Player mpv tertutup, dijalankan ulang. Tekan play untuk lanjut.", "info")
+			r.toastAll("The mpv player closed and was restarted. Press play to continue.", "info")
 		}
 	case "playback-restart":
 		dk.loading = false
@@ -849,11 +851,11 @@ func (r *Room) onMpv(i int, ev player.Event) {
 			if r.st.Current != nil {
 				title = r.st.Current.Title
 			}
-			msg := "Gagal memutar " + title
+			msg := "Could not play " + title
 			if ev.FileError != "" {
 				msg += ": " + ev.FileError
 			}
-			r.toastAll(msg+". Lanjut ke lagu berikutnya.", "error")
+			r.toastAll(msg+". Skipping to the next song.", "error")
 			dk.loaded = false
 			if err := r.advance(0); err != nil {
 				r.toastAll(err.Error(), "error")
@@ -1000,7 +1002,7 @@ func decode[T any](raw json.RawMessage) (T, error) {
 		return v, nil
 	}
 	if err := json.Unmarshal(raw, &v); err != nil {
-		return v, fmt.Errorf("payload tidak valid")
+		return v, fmt.Errorf("invalid payload")
 	}
 	return v, nil
 }
@@ -1012,11 +1014,11 @@ func (r *Room) handle(clientID string, env Envelope) (err error) {
 	}
 	k, ok := commandLock[env.Type]
 	if !ok {
-		return fmt.Errorf("perintah tidak dikenal: %s", env.Type)
+		return fmt.Errorf("unknown command: %s", env.Type)
 	}
 	if !r.allowed(m, k) {
 		r.audit(*m, env.Type, "", true)
-		return fmt.Errorf("dikunci oleh host")
+		return fmt.Errorf("locked by the host")
 	}
 
 	if r.st.VoteMode && !m.IsHost && votedCommands[env.Type] {
@@ -1143,7 +1145,7 @@ func (r *Room) handle(clientID string, env Envelope) (err error) {
 		if !ok {
 			// answered like any other failure: the client is waiting for this reqId
 			r.out.Send(clientID, Encode("searchResult", map[string]any{"reqId": p.ReqID, "items": []ytdlp.Video{},
-				"more": false, "error": "link channel tidak dikenali"}))
+				"more": false, "error": "channel link not recognised"}))
 			return nil
 		}
 		offset := max(p.Offset, 0)
@@ -1218,7 +1220,7 @@ func (r *Room) handle(clientID string, env Envelope) (err error) {
 		}
 		vid, ok := ytdlp.ParseVideoID(src)
 		if !ok {
-			return fmt.Errorf("link/ID YouTube tidak valid")
+			return fmt.Errorf("invalid YouTube link or ID")
 		}
 		by := m.Name
 		if p.Title != "" {
@@ -1227,12 +1229,12 @@ func (r *Room) handle(clientID string, env Envelope) (err error) {
 				Uploaded: cleanUploaded(p.Uploaded), AddedBy: by}, p.Next)
 			return nil
 		}
-		r.out.Send(clientID, Encode("toast", map[string]any{"msg": "Mengambil info video…", "kind": "info"}))
+		r.out.Send(clientID, Encode("toast", map[string]any{"msg": "Fetching video info…", "kind": "info"}))
 		go func() {
 			v, err := r.cfg.Yt.Lookup(r.ctx, vid)
 			r.do(func() {
 				if err != nil {
-					r.out.Send(clientID, Encode("toast", map[string]any{"msg": "Gagal: " + err.Error(), "kind": "error"}))
+					r.out.Send(clientID, Encode("toast", map[string]any{"msg": "Failed: " + err.Error(), "kind": "error"}))
 					return
 				}
 				r.addItem(clientID, Item{VideoID: v.VideoID, Title: v.Title, Channel: v.Channel, ChannelID: v.ChannelID,
@@ -1274,11 +1276,11 @@ func (r *Room) handle(clientID string, env Envelope) (err error) {
 				Uploaded: cleanUploaded(a.Uploaded), AddedBy: m.Name})
 		}
 		if len(items) == 0 {
-			return fmt.Errorf("tidak ada lagu yang bisa ditambahkan")
+			return fmt.Errorf("no songs could be added")
 		}
 		r.enqueue(clientID, items, p.Next)
 		r.out.Send(clientID, Encode("toast", map[string]any{
-			"msg": fmt.Sprintf("Ditambahkan %d lagu", len(items)), "kind": "success"}))
+			"msg": fmt.Sprintf("Added %s", count(len(items), "song", "songs")), "kind": "success"}))
 
 	case "queue.remove":
 		p, err := decode[struct{ ID string }](env.Payload)
@@ -1342,7 +1344,7 @@ func (r *Room) handle(clientID string, env Envelope) (err error) {
 			return err
 		}
 		if !r.st.Volume.Available {
-			return fmt.Errorf("kontrol volume tidak tersedia")
+			return fmt.Errorf("volume control is unavailable")
 		}
 		r.st.Volume.Level = max(0, min(100, p.Level))
 		r.volSetAt = time.Now()
@@ -1390,7 +1392,7 @@ func (r *Room) handle(clientID string, env Envelope) (err error) {
 
 	case "eq.preset":
 		if !r.st.EQ.Available {
-			return fmt.Errorf("EasyEffects tidak tersedia")
+			return fmt.Errorf("EasyEffects is unavailable")
 		}
 		p, err := decode[struct{ Name string }](env.Payload)
 		if err != nil {
@@ -1398,7 +1400,7 @@ func (r *Room) handle(clientID string, env Envelope) (err error) {
 		}
 		r.refreshPresets()
 		if !slices.Contains(r.st.EQ.Presets, p.Name) {
-			return fmt.Errorf("preset tidak ditemukan")
+			return fmt.Errorf("preset not found")
 		}
 		r.st.EQ.Preset = p.Name
 		if b, ok := r.cfg.EQ.Bands(p.Name); ok {
@@ -1407,13 +1409,13 @@ func (r *Room) handle(clientID string, env Envelope) (err error) {
 		r.mark("eq")
 		go func() {
 			if err := r.cfg.EQ.Load(r.ctx, p.Name); err != nil {
-				r.do(func() { r.toastAll("Gagal load preset: "+err.Error(), "error") })
+				r.do(func() { r.toastAll("Could not load preset: "+err.Error(), "error") })
 			}
 		}()
 
 	case "eq.bands":
 		if !r.st.EQ.Available {
-			return fmt.Errorf("EasyEffects tidak tersedia")
+			return fmt.Errorf("EasyEffects is unavailable")
 		}
 		p, err := decode[struct{ Bands []float64 }](env.Payload)
 		if err != nil {
@@ -1440,7 +1442,7 @@ func (r *Room) handle(clientID string, env Envelope) (err error) {
 
 	case "eq.bypass":
 		if !r.st.EQ.Available {
-			return fmt.Errorf("EasyEffects tidak tersedia")
+			return fmt.Errorf("EasyEffects is unavailable")
 		}
 		p, err := decode[struct{ On bool }](env.Payload)
 		if err != nil {
@@ -1450,13 +1452,13 @@ func (r *Room) handle(clientID string, env Envelope) (err error) {
 		r.mark("eq")
 		go func() {
 			if err := r.cfg.EQ.SetBypass(r.ctx, p.On); err != nil {
-				r.do(func() { r.toastAll("Gagal bypass EQ: "+err.Error(), "error") })
+				r.do(func() { r.toastAll("Could not bypass EQ: "+err.Error(), "error") })
 			}
 		}()
 
 	case "dj.set":
 		if !r.st.DJ.Available {
-			return fmt.Errorf("DJ EQ tidak tersedia")
+			return fmt.Errorf("DJ EQ is unavailable")
 		}
 		p, err := decode[struct {
 			Low      float64 `json:"low"`
@@ -1480,20 +1482,20 @@ func (r *Room) handle(clientID string, env Envelope) (err error) {
 			return err
 		}
 		if r.cfg.Sound == nil {
-			return fmt.Errorf("soundboard tidak tersedia")
+			return fmt.Errorf("soundboard is unavailable")
 		}
 		if !soundboard.ValidPath(p.Path) {
-			return fmt.Errorf("suara tidak valid")
+			return fmt.Errorf("invalid sound")
 		}
 		if t := r.soundAt[clientID]; time.Since(t) < soundGap {
-			return fmt.Errorf("terlalu cepat")
+			return fmt.Errorf("too fast")
 		}
 		r.soundAt[clientID] = time.Now()
 		play := r.cfg.Sound
 		go func() {
 			if err := play(r.ctx, p.Path); err != nil {
 				r.do(func() {
-					r.out.Send(clientID, Encode("toast", map[string]any{"msg": "Suara gagal: " + err.Error(), "kind": "error"}))
+					r.out.Send(clientID, Encode("toast", map[string]any{"msg": "Sound failed: " + err.Error(), "kind": "error"}))
 				})
 			}
 		}()
@@ -1508,18 +1510,18 @@ func (r *Room) handle(clientID string, env Envelope) (err error) {
 			return err
 		}
 		if r.cfg.LyricsSet == nil {
-			return fmt.Errorf("lirik tidak tersedia")
+			return fmt.Errorf("lyrics are unavailable")
 		}
 		switch {
 		case p.Mode != "pick" && p.Mode != "none" && p.Mode != "auto":
-			return fmt.Errorf("mode lirik tidak valid")
+			return fmt.Errorf("invalid lyrics mode")
 		case p.Mode == "pick" && p.ID <= 0:
-			return fmt.Errorf("id lirik tidak valid")
+			return fmt.Errorf("invalid lyrics id")
 		case r.st.Current == nil || r.st.Current.VideoID != p.VideoID:
-			return fmt.Errorf("lagu sudah berganti")
+			return fmt.Errorf("the song has changed")
 		}
 		if t := r.lyricsAt[clientID]; time.Since(t) < lyricsGap {
-			return fmt.Errorf("terlalu cepat")
+			return fmt.Errorf("too fast")
 		}
 		r.lyricsAt[clientID] = time.Now()
 		set, dur, actor := r.cfg.LyricsSet, r.st.Current.Duration, *m
@@ -1527,7 +1529,7 @@ func (r *Room) handle(clientID string, env Envelope) (err error) {
 			desc, err := set(r.ctx, p.VideoID, p.Mode, p.ID, dur)
 			r.do(func() {
 				if err != nil {
-					r.out.Send(clientID, Encode("toast", map[string]any{"msg": "Gagal mengganti lirik: " + err.Error(), "kind": "error"}))
+					r.out.Send(clientID, Encode("toast", map[string]any{"msg": "Could not change the lyrics: " + err.Error(), "kind": "error"}))
 					return
 				}
 				r.audit(actor, "lyrics.set", desc, false) // logged here, once it took effect
@@ -1545,16 +1547,16 @@ func (r *Room) handle(clientID string, env Envelope) (err error) {
 			return err
 		}
 		if r.cfg.LyricsOffset == nil {
-			return fmt.Errorf("lirik tidak tersedia")
+			return fmt.Errorf("lyrics are unavailable")
 		}
 		switch {
 		case p.ID <= 0 || math.IsNaN(p.Offset) || math.IsInf(p.Offset, 0):
-			return fmt.Errorf("offset lirik tidak valid")
+			return fmt.Errorf("invalid lyrics offset")
 		case r.st.Current == nil || r.st.Current.VideoID != p.VideoID:
-			return fmt.Errorf("lagu sudah berganti")
+			return fmt.Errorf("the song has changed")
 		}
 		if t := r.offsetAt[clientID]; time.Since(t) < lyricsOffsetGap {
-			return fmt.Errorf("terlalu cepat")
+			return fmt.Errorf("too fast")
 		}
 		r.offsetAt[clientID] = time.Now()
 		set, cur, actor := r.cfg.LyricsOffset, *r.st.Current, *m
@@ -1562,17 +1564,17 @@ func (r *Room) handle(clientID string, env Envelope) (err error) {
 			off, err := set(r.ctx, p.VideoID, cur.Title, cur.Channel, cur.Duration, p.ID, p.Offset)
 			r.do(func() {
 				if err != nil {
-					r.out.Send(clientID, Encode("toast", map[string]any{"msg": "Gagal menyinkronkan lirik: " + err.Error(), "kind": "error"}))
+					r.out.Send(clientID, Encode("toast", map[string]any{"msg": "Could not sync the lyrics: " + err.Error(), "kind": "error"}))
 					return
 				}
-				r.audit(actor, "lyrics.offset", fmt.Sprintf("%+.1f dtk", off), false)
+				r.audit(actor, "lyrics.offset", fmt.Sprintf("%+.1f s", off), false)
 				r.out.Broadcast(Encode("lyricsOffset", map[string]any{"videoId": p.VideoID, "id": p.ID, "offset": off}))
 			})
 		}()
 
 	case "sound.stop":
 		if r.cfg.SoundStop == nil {
-			return fmt.Errorf("soundboard tidak tersedia")
+			return fmt.Errorf("soundboard is unavailable")
 		}
 		r.cfg.SoundStop()
 
@@ -1615,7 +1617,7 @@ func (r *Room) handle(clientID string, env Envelope) (err error) {
 		case "chat":
 			r.st.Locks.Chat = p.Value
 		default:
-			return fmt.Errorf("kunci tidak dikenal")
+			return fmt.Errorf("unknown lock")
 		}
 		r.mark("locks")
 
@@ -1648,10 +1650,10 @@ func (r *Room) handle(clientID string, env Envelope) (err error) {
 			return err
 		}
 		if r.cfg.JumpscareImage == nil || !r.cfg.JumpscareImage(p.Image) {
-			return fmt.Errorf("gambar jumpscare tidak ditemukan")
+			return fmt.Errorf("jumpscare image not found")
 		}
 		if p.Sound != "" && (r.cfg.JumpscareSound == nil || !r.cfg.JumpscareSound(p.Sound)) {
-			return fmt.Errorf("suara jumpscare tidak ditemukan")
+			return fmt.Errorf("jumpscare sound not found")
 		}
 		msg := Encode("jumpscare", map[string]any{"image": p.Image, "sound": p.Sound})
 		sent := 0
@@ -1662,7 +1664,7 @@ func (r *Room) handle(clientID string, env Envelope) (err error) {
 			}
 		}
 		if sent == 0 {
-			return fmt.Errorf("tidak ada target jumpscare")
+			return fmt.Errorf("no jumpscare target")
 		}
 
 	case "reload.all":
@@ -1676,12 +1678,12 @@ func (r *Room) handle(clientID string, env Envelope) (err error) {
 			}
 		}
 		if sent == 0 {
-			return fmt.Errorf("tidak ada tamu")
+			return fmt.Errorf("no guests")
 		}
 
 	case "audit.get":
 		if !m.IsHost {
-			return fmt.Errorf("hanya host")
+			return fmt.Errorf("host only")
 		}
 		r.sendAudit(clientID)
 
@@ -1781,7 +1783,7 @@ func (r *Room) addItem(clientID string, it Item, next bool) {
 	if r.enqueue(clientID, []Item{it}, next) {
 		return // started playing right away
 	}
-	r.out.Send(clientID, Encode("toast", map[string]any{"msg": "Ditambahkan: " + it.Title, "kind": "success"}))
+	r.out.Send(clientID, Encode("toast", map[string]any{"msg": "Added: " + it.Title, "kind": "success"}))
 }
 
 // enqueue assigns ids and adds items in order. If nothing is playing, the
@@ -1817,6 +1819,11 @@ func (r *Room) enqueue(clientID string, items []Item, next bool) bool {
 // wantBPM asks the BPM service for the tempo of items that lack one. The
 // answer comes back through applyBPM on the room goroutine.
 func (r *Room) wantBPM(items ...Item) {
+	r.wantBPMAs(false, items...)
+}
+
+// wantBPMAs is wantBPM; now puts the items ahead of the analysis queue.
+func (r *Room) wantBPMAs(now bool, items ...Item) {
 	if r.cfg.BPM == nil {
 		return
 	}
@@ -1825,7 +1832,11 @@ func (r *Room) wantBPM(items ...Item) {
 			continue
 		}
 		vid := it.VideoID
-		r.cfg.BPM.RequestGrid(vid, it.Duration, func(g bpm.Grid) {
+		req := r.cfg.BPM.RequestGrid
+		if now {
+			req = r.cfg.BPM.RequestGridNow
+		}
+		req(vid, it.Duration, func(g bpm.Grid) {
 			if g.BPM > 0 {
 				r.do(func() {
 					if r.grids == nil {

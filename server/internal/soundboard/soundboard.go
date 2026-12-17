@@ -251,7 +251,7 @@ func (c *Client) get(ctx context.Context, u string, limit int64) ([]byte, error)
 		return nil, err
 	}
 	if int64(len(b)) > limit {
-		return nil, errors.New("myinstants: respons terlalu besar")
+		return nil, errors.New("myinstants: response too large")
 	}
 	return b, nil
 }
@@ -260,7 +260,7 @@ func (c *Client) get(ctx context.Context, u string, limit int64) ([]byte, error)
 // Concurrent calls for the same sound share one download.
 func (c *Client) File(ctx context.Context, p string) (string, error) {
 	if !ValidPath(p) {
-		return "", errors.New("suara tidak valid")
+		return "", errors.New("invalid sound")
 	}
 	local := filepath.Join(c.dir, path.Base(p))
 	if st, err := os.Stat(local); err == nil && st.Size() > 0 {
@@ -299,7 +299,7 @@ func (c *Client) download(ctx context.Context, p, local string) (string, error) 
 		return "", err
 	}
 	if len(b) == 0 {
-		return "", errors.New("file suara kosong")
+		return "", errors.New("sound file is empty")
 	}
 	if err := os.MkdirAll(c.dir, 0o755); err != nil {
 		return "", err

@@ -399,7 +399,7 @@ watch([listening, localVolume, wantAudio], () => {
       </template>
       <div v-else class="px-6 text-center text-white/60">
         <Icon name="music" :size="40" class="mx-auto mb-3" />
-        <p class="text-sm">Belum ada yang diputar. Cari lagu lalu tambahkan ke antrian.</p>
+        <p class="text-sm">Nothing is playing. Search for a song and add it to the queue.</p>
       </div>
     </div>
 

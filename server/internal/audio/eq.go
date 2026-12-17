@@ -54,7 +54,7 @@ func (e *EQ) cli(ctx context.Context, args ...string) (string, error) {
 	cmd.Env = append(os.Environ(), "QT_QPA_PLATFORM=offscreen")
 	out, err := cmd.CombinedOutput()
 	if ctx.Err() != nil {
-		return "", fmt.Errorf("easyeffects tidak merespons (pastikan Easy Effects sedang berjalan)")
+		return "", fmt.Errorf("easyeffects is not responding (make sure Easy Effects is running)")
 	}
 	if err != nil {
 		return "", fmt.Errorf("easyeffects %s: %v: %s", strings.Join(args, " "), err, lastLine(string(out)))

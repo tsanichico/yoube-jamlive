@@ -7,9 +7,9 @@ export interface Sound {
   duration?: number // seconds; absent until the host has downloaded and measured the file
 }
 
-/** 0.8 -> "0,8 dtk", 3.4 -> "0:03", 75 -> "1:15". */
+/** 0.8 -> "0.8 s", 3.4 -> "0:03", 75 -> "1:15". */
 export function fmtDuration(sec: number): string {
-  if (sec < 1) return `${sec.toFixed(1).replace('.', ',')} dtk`
+  if (sec < 1) return `${sec.toFixed(1)} s`
   const s = Math.round(sec)
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }

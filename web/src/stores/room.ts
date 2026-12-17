@@ -103,7 +103,7 @@ export const useRoom = defineStore('room', () => {
   const socket = new Socket(wsURL())
 
   function send<T extends CommandType>(type: T, ...payload: Commands[T] extends undefined ? [] : [Commands[T]]) {
-    if (!socket.send(type, ...payload)) toast('Tidak terhubung ke server', 'error')
+    if (!socket.send(type, ...payload)) toast('Not connected to the server', 'error')
   }
 
   let toastSeq = 0
@@ -126,7 +126,7 @@ export const useRoom = defineStore('room', () => {
       pending.set(reqId, resolve)
       if (!send(reqId)) {
         pending.delete(reqId)
-        resolve({ items: [], error: 'Tidak terhubung' })
+        resolve({ items: [], error: 'Not connected' })
       }
     })
   }

@@ -32,13 +32,13 @@ type ChatMessage struct {
 func (r *Room) postChat(from Member, text string) error {
 	text = strings.TrimSpace(text)
 	if text == "" {
-		return fmt.Errorf("pesan kosong")
+		return fmt.Errorf("message is empty")
 	}
 	if utf8.RuneCountInString(text) > chatTextMax {
-		return fmt.Errorf("pesan terlalu panjang (maksimal %d karakter)", chatTextMax)
+		return fmt.Errorf("message is too long (max %d characters)", chatTextMax)
 	}
 	if time.Since(r.chatAt[from.ID]) < chatGap {
-		return fmt.Errorf("terlalu cepat")
+		return fmt.Errorf("too fast")
 	}
 	r.chatAt[from.ID] = time.Now()
 	msg := ChatMessage{

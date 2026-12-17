@@ -44,7 +44,7 @@ const isLg = useMedia('(min-width: 1024px)')
 
 type Tab = 'queue' | 'search' | 'sound' | 'audio' | 'chat' | 'people' | 'settings' | 'more'
 const TAB_IDS: Tab[] = ['queue', 'search', 'sound', 'audio', 'chat', 'people', 'settings', 'more']
-// phones reach these through the dock's "Lainnya"; the rail lists them itself
+// phones reach these through the dock's "More"; the rail lists them itself
 const MORE_TABS: Tab[] = ['audio', 'people', 'settings']
 const TAB_KEY = 'yj:tab'
 function savedTab(): Tab {
@@ -60,9 +60,9 @@ const tab = ref<Tab>(savedTab())
 const queueCount = computed(() => room.state?.queue.length ?? 0)
 const mainTabs = computed<TabDef[]>(() => {
   const all: TabDef[] = [
-    { id: 'queue', label: 'Antrian', icon: 'list', badge: queueCount.value },
-    { id: 'search', label: 'Cari', icon: 'search' },
-    { id: 'sound', label: 'Suara', icon: 'waveform' },
+    { id: 'queue', label: 'Queue', icon: 'list', badge: queueCount.value },
+    { id: 'search', label: 'Search', icon: 'search' },
+    { id: 'sound', label: 'Sounds', icon: 'waveform' },
     { id: 'chat', label: 'Chat', icon: 'chat', badge: room.chatUnread.length },
   ]
   return all.filter((t) => t.id !== 'sound' || soundboardAvailable.value)
@@ -75,13 +75,13 @@ const railTabs = computed<TabDef[]>(() => {
     ...mainTabs.value.slice(0, chat),
     ...(headless.value ? [] : [{ id: 'audio', label: 'Audio', icon: 'sliders' } as TabDef]),
     ...mainTabs.value.slice(chat),
-    { id: 'people', label: 'Orang', icon: 'users' },
-    { id: 'settings', label: 'Setelan', icon: 'settings', badge: unseenCount.value, divider: true },
+    { id: 'people', label: 'People', icon: 'users' },
+    { id: 'settings', label: 'Settings', icon: 'settings', badge: unseenCount.value, divider: true },
   ]
 })
 const dockTabs = computed<TabDef[]>(() => [
   ...mainTabs.value,
-  { id: 'more', label: 'Lainnya', icon: 'more', badge: unseenCount.value },
+  { id: 'more', label: 'More', icon: 'more', badge: unseenCount.value },
 ])
 const activeTab = computed<Tab>({
   get: () => {
@@ -99,7 +99,7 @@ const activeTab = computed<Tab>({
     }
   },
 })
-// phones: a page behind "Lainnya" keeps that dock tab lit and gets a back pill
+// phones: a page behind "More" keeps that dock tab lit and gets a back pill
 const subPage = computed(() => !isLg.value && MORE_TABS.includes(activeTab.value))
 const dockTab = computed(() => (MORE_TABS.includes(activeTab.value) ? 'more' : activeTab.value))
 
@@ -192,7 +192,7 @@ const openChat = () => show('chat')
 const editingName = ref(!room.name)
 const nameInput = ref(room.name)
 const nameErr = ref('')
-const nameTakenMsg = (n: string) => `Nama "${n.trim()}" sudah dipakai, coba yang lain.`
+const nameTakenMsg = (n: string) => `The name "${n.trim()}" is taken, try another.`
 function saveName() {
   if (!nameInput.value.trim()) return
   if (room.isNameTaken(nameInput.value)) {
@@ -243,7 +243,7 @@ function rename() {
   <!-- desktop: rail | page | "Sedang diputar", the banner row above and the player bar below.
        Phones: everything stacks; the player is a sheet and the dock is fixed. -->
   <div
-    class="lg:grid lg:h-dvh lg:grid-cols-[84px_minmax(0,1fr)_300px] lg:grid-rows-[auto_minmax(0,1fr)_auto] lg:gap-x-3 lg:p-3 xl:grid-cols-[88px_minmax(0,1fr)_420px] xl:gap-x-4 xl:p-4"
+    class="app-grid lg:grid lg:h-dvh lg:grid-cols-[84px_minmax(0,1fr)_300px] lg:grid-rows-[auto_minmax(0,1fr)_auto] lg:gap-x-3 lg:p-3 xl:grid-cols-[88px_minmax(0,1fr)_420px] xl:gap-x-4 xl:p-4"
   >
     <NavRail
       v-if="isLg"
@@ -264,7 +264,7 @@ function rename() {
       class="mx-4 mt-3 rounded-full bg-amber-400/15 px-4 py-2 text-center text-[13px] font-medium text-amber-300 shadow-[inset_0_0_0_0.5px_rgb(251_191_36/0.3)] lg:col-[2/-1] lg:row-start-1 lg:mx-0 lg:mb-3 lg:mt-0 xl:mb-4"
       role="status"
     >
-      Terputus dari host, mencoba menyambung lagi…
+      Disconnected from the host, trying to reconnect…
     </div>
     <!-- the host restarted with a newer build while this page stayed open -->
     <div
@@ -273,15 +273,15 @@ function rename() {
       role="status"
     >
       <p class="min-w-0 flex-1 text-[13px] leading-snug">
-        <span class="font-medium">Versi baru tersedia.</span>
-        <span class="text-muted"> Musik di speaker tetap jalan.</span>
+        <span class="font-medium">A new version is available.</span>
+        <span class="text-muted"> The music on the speaker keeps playing.</span>
       </p>
       <button
         type="button"
         class="press h-11 shrink-0 rounded-full bg-white/[0.12] px-4 text-[13px] font-medium hover:bg-white/[0.2]"
         @click="reload"
       >
-        Muat ulang
+        Reload
       </button>
     </div>
 
@@ -303,7 +303,7 @@ function rename() {
             class="press -ml-1 mb-2 flex h-11 items-center gap-1 rounded-full pl-2 pr-3.5 text-sm font-medium text-muted hover:bg-white/10 hover:text-fg"
             @click="show('more')"
           >
-            <Icon name="chevronLeft" :size="18" class="shrink-0" />Lainnya
+            <Icon name="chevronLeft" :size="18" class="shrink-0" />More
           </button>
           <QueuePanel v-show="activeTab === 'queue'" @search="goSearch" />
           <SearchPanel v-show="activeTab === 'search'" ref="search" />
@@ -431,15 +431,15 @@ function rename() {
         @submit.prevent="saveName"
       >
         <div>
-          <h2 id="name-title" class="text-[20px] font-semibold tracking-[-0.015em]">Siapa namamu?</h2>
-          <p class="mt-0.5 text-[15px] text-muted">Biar yang lain tahu siapa yang menambah lagu.</p>
+          <h2 id="name-title" class="text-[20px] font-semibold tracking-[-0.015em]">What's your name?</h2>
+          <p class="mt-0.5 text-[15px] text-muted">So the others know who added a song.</p>
         </div>
         <input
           v-model="nameInput"
           autofocus
           maxlength="32"
-          placeholder="Nama"
-          aria-label="Nama"
+          placeholder="Name"
+          aria-label="Name"
           :aria-invalid="nameErr ? 'true' : undefined"
           :aria-describedby="nameErr ? 'name-error' : undefined"
           class="fill-glass h-12 w-full rounded-[16px] px-4 text-[16px] outline-none placeholder:text-muted focus:shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.7)] focus-visible:outline-none"
@@ -455,14 +455,14 @@ function rename() {
             class="press h-11 rounded-full px-5 text-[15px] font-medium text-muted hover:bg-white/10 hover:text-fg"
             @click="editingName = false"
           >
-            Batal
+            Cancel
           </button>
           <button
             type="submit"
             class="press h-11 rounded-full bg-accent-fill px-6 text-[15px] font-semibold text-accent-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.3)] disabled:opacity-40"
             :disabled="!nameInput.trim()"
           >
-            Masuk
+            Join
           </button>
         </div>
       </form>
@@ -473,15 +473,15 @@ function rename() {
   <div v-if="room.kicked" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6 text-center">
     <div class="glass-thick w-full max-w-sm space-y-4 rounded-[28px] p-6">
       <template v-if="room.kickReason === 'replaced'">
-        <h2 class="text-[20px] font-semibold">Terhubung di tempat lain</h2>
-        <p class="text-[15px] text-muted">Satu alamat IP cuma boleh satu koneksi. Tab lain dari perangkat ini baru saja gabung.</p>
+        <h2 class="text-[20px] font-semibold">Connected somewhere else</h2>
+        <p class="text-[15px] text-muted">Only one connection is allowed per IP address. Another tab on this device just joined.</p>
       </template>
-      <h2 v-else class="text-[20px] font-semibold">Kamu dikeluarkan oleh host</h2>
+      <h2 v-else class="text-[20px] font-semibold">The host kicked you</h2>
       <button
         class="press h-11 rounded-full bg-accent-fill px-6 text-[15px] font-semibold text-accent-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.3)]"
         @click="reload"
       >
-        Gabung lagi
+        Join again
       </button>
     </div>
   </div>
