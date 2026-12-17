@@ -22,6 +22,14 @@ export interface Clock {
 
 export type Status = 'idle' | 'loading' | 'playing' | 'paused'
 
+/** A running crossfade from videoId into the current song. clock is the outgoing song's. */
+export interface Mix {
+  videoId: string
+  clock: Clock
+  startAt: number // server unix ms, 0 while the incoming song is loading
+  durMs: number
+}
+
 export interface Volume {
   available: boolean
   level: number
@@ -112,7 +120,8 @@ export interface State {
   voteMode: boolean // guests' playback commands go through a vote
   vote: Vote | null
   christmas: boolean // room-wide Christmas theme (host switch)
-  headless: boolean // the server has no sound of its own: every guest listens on their own device (no crossfade, BPM sync, host volume or EQ)
+  headless: boolean // the server has no sound of its own: every guest listens on their own device (no host volume or EQ)
+  mix: Mix | null // the crossfade running now
 }
 
 export interface Video {

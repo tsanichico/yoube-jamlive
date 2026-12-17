@@ -203,6 +203,25 @@ func (r *Room) tickBeat() {
 	}
 }
 
+// setMix publishes (or with nil clears) the running crossfade for clients.
+func (r *Room) setMix(m *Mix) {
+	if r.st.Mix == nil && m == nil {
+		return
+	}
+	r.st.Mix = m
+	r.mark("mix")
+}
+
+// startFade starts the clock of a fade that waited for its incoming deck.
+func (r *Room) startFade() {
+	r.fade.start = time.Now()
+	if m := r.st.Mix; m != nil {
+		n := *m
+		n.StartAt = r.fade.start.UnixMilli()
+		r.setMix(&n)
+	}
+}
+
 func (r *Room) setBeatSync(v bool) {
 	if r.st.BeatSync != v {
 		r.st.BeatSync = v
@@ -301,6 +320,7 @@ func (r *Room) dropPreload() {
 // endFade cuts any transition short: the outgoing deck stops now. With
 // restore, the active deck jumps back to full volume.
 func (r *Room) endFade(restore bool) {
+	r.setMix(nil)
 	if r.fade.out >= 0 {
 		out := r.fade.out
 		r.fade = fade{out: -1}
@@ -412,6 +432,18 @@ func (r *Room) swapTo(it Item, start float64, dur time.Duration) error {
 		r.setBeatSync(true)
 		r.log.Info("beat sync", "skip", math.Round(beatAt*1000)/1000, "preloaded", ready)
 	}
+	var mix *Mix
+	if cross && from != nil {
+		// where the outgoing song is now, before the clock turns to the new one
+		pos, err := od.p.TimePos()
+		if err != nil {
+			pos = r.position()
+		}
+		mix = &Mix{VideoID: from.VideoID, Clock: Clock{Pos: pos, At: nowMs()}, DurMs: dur.Milliseconds()}
+		if math.Abs(od.speed-1) > 0.001 {
+			mix.Clock.Rate = od.speed
+		}
+	}
 	r.act = n
 	if cross && speed > 0 {
 		now := time.Now()
@@ -425,8 +457,9 @@ func (r *Room) swapTo(it Item, start float64, dur time.Duration) error {
 	if cross {
 		r.gainAct = 0
 		r.fade = fade{out: old, in: true, from: gain, dur: dur}
+		r.setMix(mix)
 		if ready {
-			r.fade.start = time.Now()
+			r.startFade()
 		}
 	} else {
 		r.gainAct = 1
@@ -562,6 +595,7 @@ func (r *Room) onStandby(i int, ev player.Event) {
 	case "ready", "down":
 		if r.fade.out == i {
 			r.fade = fade{out: -1}
+			r.setMix(nil)
 		}
 		if r.pre != nil && i != r.act {
 			r.pre = nil

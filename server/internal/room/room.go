@@ -183,9 +183,6 @@ func New(ctx context.Context, cfg Config) *Room {
 	r.st.Crossfade = crossfadeDefault
 	r.st.Headless = cfg.Headless
 	r.st.BPMSync = true
-	if cfg.Headless {
-		r.st.Crossfade, r.st.BPMSync = 0, false
-	}
 	r.st.DJ = flatDJ(cfg.DJ)
 	r.st.Status = StatusIdle
 	r.st.Queue = []Item{}
@@ -316,6 +313,14 @@ func (r *Room) UpcomingItem(videoID string) (Item, bool) {
 			it := r.st.Queue[0]
 			ch <- &it
 			return
+		}
+		if m := r.st.Mix; m != nil && m.VideoID == videoID {
+			for i := len(r.st.History) - 1; i >= 0; i-- {
+				if it := r.st.History[i]; it.VideoID == videoID {
+					ch <- &it
+					return
+				}
+			}
 		}
 		ch <- nil
 	})
@@ -483,9 +488,6 @@ func (r *Room) restore() {
 	r.st.Locks = p.Locks
 	if p.Crossfade != nil {
 		r.st.Crossfade = max(0, min(crossfadeMax, *p.Crossfade))
-		if r.cfg.Headless {
-			r.st.Crossfade = 0
-		}
 	}
 	if p.BPMSync != nil {
 		r.st.BPMSync = *p.BPMSync
@@ -807,7 +809,7 @@ func (r *Room) onMpv(i int, ev player.Event) {
 		dk.loading = false
 		r.syncClock()
 		if r.fade.out >= 0 && r.fade.in && r.fade.start.IsZero() {
-			r.fade.start = time.Now()
+			r.startFade()
 		}
 	case "property-change":
 		switch ev.Name {
@@ -1389,9 +1391,6 @@ func (r *Room) handle(clientID string, env Envelope) (err error) {
 		if err != nil {
 			return err
 		}
-		if r.cfg.Headless {
-			return fmt.Errorf("crossfade butuh host dengan speaker; room ini tidak punya")
-		}
 		r.st.Crossfade = max(0, min(crossfadeMax, p.Seconds))
 		r.mark("crossfade")
 		if r.st.Crossfade == 0 {
@@ -1402,9 +1401,6 @@ func (r *Room) handle(clientID string, env Envelope) (err error) {
 		p, err := decode[struct{ On bool }](env.Payload)
 		if err != nil {
 			return err
-		}
-		if r.cfg.Headless {
-			return fmt.Errorf("BPM sync butuh host dengan speaker; room ini tidak punya")
 		}
 		r.st.BPMSync = p.On
 		r.mark("bpmSync")

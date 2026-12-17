@@ -87,15 +87,54 @@ func TestHeadlessPlaysTheQueueWithoutAnyPlayer(t *testing.T) {
 	}
 }
 
-func TestHeadlessHasNoCrossfade(t *testing.T) {
-	r := headlessRoom(t, false)
-	if !r.st.Headless || r.st.Crossfade != 0 || r.st.BPMSync {
-		t.Fatalf("state = headless %v crossfade %d bpmSync %v", r.st.Headless, r.st.Crossfade, r.st.BPMSync)
+func TestHeadlessCrossfadePublishesMix(t *testing.T) {
+	r := headlessRoom(t, true)
+	waitReady(t, r)
+	r.Handle("g", Envelope{Type: "crossfade.set", Payload: []byte(`{"seconds":2}`)})
+	r.Handle("g", Envelope{Type: "queue.addMany", Payload: []byte(
+		`{"items":[{"videoId":"aaaaaaaaaaa","title":"one","duration":6},{"videoId":"bbbbbbbbbbb","title":"two","duration":60}]}`)})
+
+	type snap struct {
+		current string
+		mix     *Mix
+		served  bool
 	}
-	if err := send(r, "g", "crossfade.set", `{"seconds":8}`); err == nil {
-		t.Error("crossfade.set accepted on a room without speakers")
+	read := func() snap {
+		ch := make(chan snap, 1)
+		r.do(func() {
+			var s snap
+			if c := r.st.Current; c != nil {
+				s.current = c.VideoID
+			}
+			if m := r.st.Mix; m != nil {
+				c := *m
+				s.mix = &c
+			}
+			ch <- s
+		})
+		return <-ch
 	}
-	if r.st.Crossfade != 0 {
-		t.Errorf("crossfade = %d", r.st.Crossfade)
+	deadline := time.Now().Add(15 * time.Second)
+	for {
+		s := read()
+		if s.mix != nil && s.mix.StartAt > 0 {
+			if s.current != "bbbbbbbbbbb" || s.mix.VideoID != "aaaaaaaaaaa" || s.mix.DurMs <= 0 || s.mix.Clock.Pos <= 0 {
+				t.Fatalf("current %q, mix %+v", s.current, *s.mix)
+			}
+			if _, ok := r.UpcomingItem("aaaaaaaaaaa"); !ok {
+				t.Error("audio of the song fading out is not served")
+			}
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("no crossfade (current %q, mix %v)", s.current, s.mix)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	for read().mix != nil {
+		if time.Now().After(deadline) {
+			t.Fatal("mix was never cleared")
+		}
+		time.Sleep(20 * time.Millisecond)
 	}
 }

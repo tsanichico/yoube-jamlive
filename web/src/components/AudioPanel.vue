@@ -107,7 +107,7 @@ const fmtGain = (g: number) => (g > 0 ? '+' : '') + g.toFixed(Math.abs(g) < 10 ?
     :class="dj?.available ? 'xl:grid xl:grid-cols-2 xl:items-start xl:gap-x-10 xl:divide-y-0' : 'lg:mx-auto lg:max-w-2xl'"
   >
     <!-- Volume (phones) -->
-    <section v-if="!isLg" class="space-y-2 pb-5">
+    <section v-if="!isLg && !room.state?.headless" class="space-y-2 pb-5">
       <div class="flex items-center justify-between px-1">
         <h2 class="text-[17px] font-semibold">Host volume</h2>
         <span v-if="room.state?.locks.volume" class="flex items-center gap-1 text-xs text-muted">

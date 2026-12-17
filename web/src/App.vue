@@ -67,13 +67,11 @@ const mainTabs = computed<TabDef[]>(() => {
   ]
   return all.filter((t) => t.id !== 'sound' || soundboardAvailable.value)
 })
-// a room without a host speaker has no volume, crossfade or EQ to set
-const headless = computed(() => !!room.state?.headless)
 const railTabs = computed<TabDef[]>(() => {
   const chat = mainTabs.value.findIndex((t) => t.id === 'chat')
   return [
     ...mainTabs.value.slice(0, chat),
-    ...(headless.value ? [] : [{ id: 'audio', label: 'Audio', icon: 'sliders' } as TabDef]),
+    { id: 'audio', label: 'Audio', icon: 'sliders' } as TabDef,
     ...mainTabs.value.slice(chat),
     { id: 'people', label: 'People', icon: 'users' },
     { id: 'settings', label: 'Settings', icon: 'settings', badge: unseenCount.value, divider: true },
@@ -86,7 +84,6 @@ const dockTabs = computed<TabDef[]>(() => [
 const activeTab = computed<Tab>({
   get: () => {
     if (tab.value === 'sound' && !soundboardAvailable.value) return 'search'
-    if (tab.value === 'audio' && headless.value) return 'queue'
     // "Lainnya" is a phone page; on desktop its nearest match is Setelan
     return tab.value === 'more' && isLg.value ? 'settings' : tab.value
   },

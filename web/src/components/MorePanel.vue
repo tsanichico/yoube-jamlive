@@ -11,10 +11,8 @@ const room = useRoom()
 const people = computed(() => room.state?.members.length ?? 0)
 
 const rows = computed(() => [
-  // a room without a host speaker has no volume, crossfade or EQ to set
-  ...(room.state?.headless
-    ? []
-    : [{ id: 'audio' as const, icon: 'sliders', label: 'Audio', hint: 'Volume host, crossfade, DJ EQ', badge: 0 }]),
+  // a room without a host speaker has no volume or EQ, only the crossfade
+  { id: 'audio' as const, icon: 'sliders', label: 'Audio', hint: room.state?.headless ? 'Crossfade, BPM sync' : 'Volume host, crossfade, DJ EQ', badge: 0 },
   {
     id: 'people' as const,
     icon: 'users',

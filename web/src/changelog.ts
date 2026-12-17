@@ -16,6 +16,13 @@ export interface Release {
 
 export const releases: Release[] = [
   {
+    id: 13,
+    date: '2026-12-17',
+    items: [
+      'Crossfade and beat sync now work in rooms without a host speaker: turn them on in Audio, with "Listen here" on.',
+    ],
+  },
+  {
     id: 12,
     date: '2026-12-17',
     items: [

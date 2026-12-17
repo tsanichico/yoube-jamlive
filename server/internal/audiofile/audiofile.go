@@ -108,6 +108,20 @@ func (s *Service) Get(ctx context.Context, videoID string, duration float64) (st
 	}
 }
 
+// Open returns the track's audio file if it is already on disk, without
+// downloading anything.
+func (s *Service) Open(videoID string) (*os.File, bool) {
+	if !idRe.MatchString(videoID) {
+		return nil, false
+	}
+	p := s.find(videoID)
+	if p == "" {
+		return nil, false
+	}
+	f, err := os.Open(p)
+	return f, err == nil
+}
+
 // Prefetch starts the download without waiting for it.
 func (s *Service) Prefetch(videoID string, duration float64) {
 	go func() {

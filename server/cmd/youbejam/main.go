@@ -11,6 +11,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"io/fs"
 	"log/slog"
 	"net"
@@ -74,12 +75,13 @@ func main() {
 	flag.Parse()
 	if *headless {
 		// no host machine: nothing to play, mix, capture or analyse here
-		// (bpm and spectrum download whole songs: off unless asked for; the
-		// waveform stays on, the seek bar is flat without it)
+		// (spectrum downloads whole songs: off unless asked for. The waveform
+		// stays on, the seek bar is flat without it, and so does bpm: guests'
+		// devices beat-sync their crossfades with it)
 		set := map[string]bool{}
 		flag.Visit(func(f *flag.Flag) { set[f.Name] = true })
 		*video, *djOn, *vizOn, *soundOn = false, false, false, false
-		for name, p := range map[string]*bool{"bpm": bpmOn, "spectrum": barsOn} {
+		for name, p := range map[string]*bool{"spectrum": barsOn} {
 			if !set[name] {
 				*p = false
 			}
@@ -197,23 +199,31 @@ func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsR
 		log.Info("search and song info use the YouTube Data API first, yt-dlp as fallback")
 	}
 	var bpmSvc *bpm.Service
+	// audio files for guests who listen on their own device (any song, even
+	// when YouTube refuses to embed it)
+	audioSvc := audiofile.NewService(ctx, yt.Path, filepath.Join(dataDir, "audio"), log)
+	// a song whose file is already here is analysed from the file: no second
+	// download, and it works where YouTube blocks this server's downloads
+	audioSource := func(ctx context.Context, videoID string) (io.ReadCloser, error) {
+		if f, ok := audioSvc.Open(videoID); ok {
+			return f, nil
+		}
+		return yt.AudioStream(ctx, videoID)
+	}
+
 	if bpmOn {
 		if ff, err := exec.LookPath("ffmpeg"); err == nil {
 			// two workers: analysis is CPU-light and runs behind queue adds
-			bpmSvc = bpm.NewService(ctx, ff, yt.AudioStream, 2, log)
+			bpmSvc = bpm.NewService(ctx, ff, audioSource, 2, log)
 		} else {
 			log.Warn("ffmpeg not found, BPM sync is off")
 		}
 	}
 
-	// audio files for guests who listen on their own device (any song, even
-	// when YouTube refuses to embed it)
-	audioSvc := audiofile.NewService(ctx, yt.Path, filepath.Join(dataDir, "audio"), log)
-
 	var waveSvc *waveform.Service
 	if waveOn {
 		if ff, err := exec.LookPath("ffmpeg"); err == nil {
-			waveSvc = waveform.NewService(ctx, ff, yt.AudioStream, filepath.Join(dataDir, "waveform"), log)
+			waveSvc = waveform.NewService(ctx, ff, audioSource, filepath.Join(dataDir, "waveform"), log)
 		} else {
 			log.Warn("ffmpeg not found, waveform is off")
 		}

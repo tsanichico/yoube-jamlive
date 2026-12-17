@@ -124,15 +124,29 @@ type State struct {
 	// track loads or playback stops), so clients can show it.
 	BeatSync bool `json:"beatSync"`
 	// Headless: the server has no sound of its own (no mpv). The room clock
-	// runs on a virtual player and every guest listens on their own device;
-	// crossfade, BPM sync, host volume and EQ do not exist.
+	// runs on a virtual player and every guest listens on their own device,
+	// which also mixes the crossfade (see Mix); no host volume and no EQ.
 	Headless bool `json:"headless"`
+	// Mix is the crossfade running right now, null otherwise. Devices that
+	// play the audio themselves fade between the two songs by it.
+	Mix *Mix `json:"mix"`
 	// VoteMode makes guests' playback commands go through a vote.
 	VoteMode bool  `json:"voteMode"`
 	Vote     *Vote `json:"vote"` // null when no vote is running
 	// Christmas turns on the room-wide Christmas theme (snow, lights,
 	// confetti) on every client; each device can still opt out of the motion.
 	Christmas bool `json:"christmas"`
+}
+
+// Mix describes a running crossfade from VideoID into State.Current. Clock is
+// the outgoing song's clock (State.Clock is the incoming one's), so a client
+// can keep the two at the same distance and the beats together. StartAt is
+// server unix ms, 0 while the incoming song is still loading.
+type Mix struct {
+	VideoID string `json:"videoId"`
+	Clock   Clock  `json:"clock"`
+	StartAt int64  `json:"startAt"`
+	DurMs   int64  `json:"durMs"`
 }
 
 // field returns the top-level state field for a patch key.
@@ -174,6 +188,8 @@ func (s *State) field(k string) any {
 		return s.Christmas
 	case "headless":
 		return s.Headless
+	case "mix":
+		return s.Mix
 	}
 	return nil
 }
