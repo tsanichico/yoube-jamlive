@@ -86,6 +86,10 @@ const soundGap = 300 * time.Millisecond
 // one client (each starts yt-dlp on the host; the UI debounces at 450 ms).
 var searchGap = 300 * time.Millisecond
 
+// bonusGrace is how long a search waits for its playlist and channel hits once
+// the songs are in.
+const bonusGrace = 1500 * time.Millisecond
+
 // maxQueue caps the queue: every queued song is analysed (tempo) by the host.
 const maxQueue = 300
 
@@ -1107,11 +1111,26 @@ func (r *Room) handle(clientID string, env Envelope) (err error) {
 				}
 				items, more, err = r.cfg.Yt.Search(r.ctx, p.Q, offset, searchPage)
 				more = more && offset+searchPage < searchMax
-				if h := <-plsCh; len(h) > 0 {
-					res["playlists"] = h
-				}
-				if h := <-chCh; len(h) > 0 {
-					res["channels"] = h
+				// the bonus lookups never hold the songs back for long: on a small
+				// server three yt-dlp runs at once crawl, and the songs are what the
+				// guest is waiting for
+				grace := time.NewTimer(bonusGrace)
+				defer grace.Stop()
+				for i := 0; i < 2; i++ {
+					select {
+					case h := <-plsCh:
+						plsCh = nil
+						if len(h) > 0 {
+							res["playlists"] = h
+						}
+					case h := <-chCh:
+						chCh = nil
+						if len(h) > 0 {
+							res["channels"] = h
+						}
+					case <-grace.C:
+						i = 2
+					}
 				}
 			}
 			res["items"] = items
