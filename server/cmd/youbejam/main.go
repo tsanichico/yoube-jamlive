@@ -74,11 +74,12 @@ func main() {
 	flag.Parse()
 	if *headless {
 		// no host machine: nothing to play, mix, capture or analyse here
-		// (analysis downloads whole songs: off unless asked for)
+		// (bpm and spectrum download whole songs: off unless asked for; the
+		// waveform stays on, the seek bar is flat without it)
 		set := map[string]bool{}
 		flag.Visit(func(f *flag.Flag) { set[f.Name] = true })
 		*video, *djOn, *vizOn, *soundOn = false, false, false, false
-		for name, p := range map[string]*bool{"bpm": bpmOn, "waveform": waveOn, "spectrum": barsOn} {
+		for name, p := range map[string]*bool{"bpm": bpmOn, "spectrum": barsOn} {
 			if !set[name] {
 				*p = false
 			}

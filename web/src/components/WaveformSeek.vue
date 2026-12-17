@@ -19,6 +19,8 @@ const BAR = 3 // CSS px
 const GAP = 2
 const MIN_H = 3
 const GROW_MS = 450
+const RETRIES = 3
+const RETRY_MS = 3000
 
 const room = useRoom()
 const videoId = computed(() => room.state?.current?.videoId ?? '')
@@ -134,7 +136,14 @@ watch(
     layout()
     schedule()
     if (!loading.value) return
-    const p = await loadWaveform(id)
+    // a miss is not final: the host may still be fetching the song, or the
+    // request came before the server caught up. Try again a few times.
+    let p = await loadWaveform(id)
+    for (let i = 0; !p && i < RETRIES; i++) {
+      await new Promise((res) => setTimeout(res, RETRY_MS * (i + 1)))
+      if (id !== videoId.value) return
+      p = await loadWaveform(id)
+    }
     if (id !== videoId.value) return
     peaks = p
     loading.value = false
@@ -198,7 +207,7 @@ const num = (e: Event) => Number((e.target as HTMLInputElement).value)
       step="0.5"
       :value="value"
       :disabled="disabled"
-      aria-label="Posisi"
+      aria-label="Position"
       :aria-valuetext="fmtTime(value)"
       @input="emit('input', num($event))"
       @change="emit('change', num($event))"
