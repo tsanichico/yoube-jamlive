@@ -92,6 +92,22 @@ Pencarian: YouTube sering memblokir IP datacenter untuk yt-dlp. Dengan `YOUTUBE_
 
 Catatan: room terus berjalan walau tidak ada yang terhubung (antrean habis sendiri). "Keep playing in the background" dan lagu yang tidak bisa di-embed memakai `/api/audio`, yang mengunduh lewat yt-dlp di server.
 
+## Server di Mac yang menyala terus (semua lagu bisa crossfade)
+
+Fly dan VPS lain memakai IP datacenter, dan YouTube menolak unduhan audio dari sana (HTTP 403), jadi lagu dari pencarian tidak punya file, tidak punya BPM, dan tidak bisa di-crossfade. IP rumah diterima. Di Mac yang selalu menyala:
+
+```bash
+git clone https://github.com/tsanichico/yoube-jamlive.git && cd yoube-jamlive
+deploy/mac/setup.sh          # build, jalan sekarang dan setiap login, hidup lagi kalau mati
+```
+
+Skrip itu memasang `go`, `node`, `yt-dlp`, `ffmpeg` lewat Homebrew bila belum ada, membuat token admin di `~/Library/Application Support/YoubeJam/env` (isi `YOUTUBE_API_KEY` di situ untuk search cepat), lalu mencetak dua langkah terakhir:
+
+1. `sudo pmset -a sleep 0 disksleep 0 displaysleep 10` supaya Mac tidak tidur (MacBook juga harus tercolok dan terbuka, atau pakai layar luar).
+2. Alamat publik tetap, gratis, tanpa domain: pasang Tailscale, nyalakan Funnel, lalu `tailscale funnel --bg 8765`. Hasilnya `https://<mac>.<tailnet>.ts.net`: itu alamat untuk semua orang (halaman sudah ikut di server), dan `?token=<token admin>` sekali untuk jadi admin.
+
+Perbarui dengan `git pull && deploy/mac/setup.sh`. Hapus dengan `deploy/mac/setup.sh --uninstall`. Halaman di Vercel tetap bisa dipakai: `?backend=<alamat funnel>` dan `YOUBEJAM_ORIGINS=<domain vercel>` di env file.
+
 ## Frontend di Vercel (domain sendiri)
 
 Server Go tetap jalan di laptop (atau server) dengan tunnel; yang di Vercel hanya halaman statisnya.
