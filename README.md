@@ -38,6 +38,7 @@ Flag berguna:
 | `-token` | acak | token host untuk device lain (`/?token=...`) |
 | `-headless` | mati | tanpa host: tanpa mpv dan tanpa suara di mesin ini; jam room jalan di server, tiap pengguna mendengar di perangkatnya (lihat bagian Tanpa host) |
 | `-yt-api-key` | env `YOUTUBE_API_KEY` | kunci YouTube Data API v3: pencarian dan info lagu lewat API resmi dulu, yt-dlp bila gagal atau kuota habis |
+| `-yt-proxy` | env `YOUBEJAM_YT_PROXY` | proxy (`http://user:pass@host:port` atau `socks5://host:port`) yang dipakai yt-dlp hanya untuk mengunduh audio lagu. Perlu di server datacenter (Fly, VPS): YouTube menolak unduhan audio dari IP datacenter (HTTP 403), jadi tanpa proxy residensial crossfade, BPM, dan waveform hanya jalan untuk lagu yang filenya sudah ada di `<data>/audio` |
 | `-behind-proxy` | mati | ada tunnel/reverse proxy di laptop ini (lihat bagian Akses publik) |
 | `-origins` | kosong | host tambahan yang boleh membuka WebSocket (pisah koma) |
 | `-tls-cert`, `-tls-key` | kosong | sajikan https (perlu untuk install app di Android, lihat bagian PWA) |

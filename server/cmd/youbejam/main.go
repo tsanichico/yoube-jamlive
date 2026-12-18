@@ -52,6 +52,7 @@ func main() {
 		tlsKey      = flag.String("tls-key", "", "TLS private key file (with -tls-cert)")
 		behindProxy = flag.Bool("behind-proxy", false, "a tunnel or reverse proxy (cloudflared, ngrok, nginx, a hosting platform) forwards the traffic: clients are told apart by the proxy's forwarding header and only this laptop (or the host token) is the host")
 		origins     = flag.String("origins", os.Getenv("YOUBEJAM_ORIGINS"), "extra hosts allowed to open the WebSocket and read /api (or env YOUBEJAM_ORIGINS), comma separated (e.g. \"jam.example.com\"); the host a request was made to is always allowed")
+		ytProxy     = flag.String("yt-proxy", os.Getenv("YOUBEJAM_YT_PROXY"), "proxy URL (or env YOUBEJAM_YT_PROXY, e.g. http://user:pass@host:port or socks5://host:port) that yt-dlp downloads song audio through, never search or song info. YouTube refuses audio downloads from datacenter addresses (HTTP 403); a residential proxy fixes that. Each song is downloaded once and shared by playback, tempo and waveform")
 		ytAPIKey    = flag.String("yt-api-key", os.Getenv("YOUTUBE_API_KEY"), "YouTube Data API v3 key (or env YOUTUBE_API_KEY): search and song info go through the official API first, yt-dlp only when it fails or its daily quota is spent. For servers whose address YouTube blocks for yt-dlp")
 		headless    = flag.Bool("headless", false, "no host: no mpv and no sound on this machine; the room clock runs here (virtual player) and every guest listens on their own device. For an always-on server (VPS, container)")
 		video       = flag.Bool("video", false, "show the video in an mpv window on the host (with crossfade each track change opens a new window)")
@@ -95,7 +96,7 @@ func main() {
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level}))
 	slog.SetDefault(log)
 
-	if err := run(log, *addr, *video, *maxHeight, *ytdlPath, *jsRuntime, *sink, *eqDir, *dataDir, *token, strings.Fields(*mpvArgs), *lyricsOn, *bpmOn, *vizOn, *soundOn, *djOn, *waveOn, *barsOn, *tlsCert, *tlsKey, *behindProxy, strings.Split(*origins, ","), *headless, *ytAPIKey); err != nil {
+	if err := run(log, *addr, *video, *maxHeight, *ytdlPath, *jsRuntime, *sink, *eqDir, *dataDir, *token, strings.Fields(*mpvArgs), *lyricsOn, *bpmOn, *vizOn, *soundOn, *djOn, *waveOn, *barsOn, *tlsCert, *tlsKey, *behindProxy, strings.Split(*origins, ","), *headless, *ytAPIKey, *ytProxy); err != nil {
 		log.Error("fatal", "err", err)
 		os.Exit(1)
 	}
@@ -125,7 +126,7 @@ func findYtdlp(flagPath string) (string, error) {
 	return "", errors.New("yt-dlp not found; install it or pass -ytdlp")
 }
 
-func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsRuntime, sink, eqDir, dataDir, token string, mpvArgs []string, lyricsOn, bpmOn, vizOn, soundOn, djOn, waveOn, barsOn bool, tlsCert, tlsKey string, behindProxy bool, origins []string, headless bool, ytAPIKey string) error {
+func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsRuntime, sink, eqDir, dataDir, token string, mpvArgs []string, lyricsOn, bpmOn, vizOn, soundOn, djOn, waveOn, barsOn bool, tlsCert, tlsKey string, behindProxy bool, origins []string, headless bool, ytAPIKey, ytProxy string) error {
 	ytdlPath, err := findYtdlp(ytdlFlag)
 	if err != nil {
 		return err
@@ -202,11 +203,25 @@ func run(log *slog.Logger, addr string, video bool, maxHeight int, ytdlFlag, jsR
 	// audio files for guests who listen on their own device (any song, even
 	// when YouTube refuses to embed it)
 	audioSvc := audiofile.NewService(ctx, yt.Path, filepath.Join(dataDir, "audio"), log)
+	if err := yt.SetDownloadProxy(ytProxy); err != nil {
+		return fmt.Errorf("-yt-proxy: %w", err)
+	}
+	proxied := ytProxy != ""
+	audioSvc.SetProxy(ytProxy)
 	// a song whose file is already here is analysed from the file: no second
 	// download, and it works where YouTube blocks this server's downloads
 	audioSource := func(ctx context.Context, videoID string) (io.ReadCloser, error) {
 		if f, ok := audioSvc.Open(videoID); ok {
 			return f, nil
+		}
+		if proxied {
+			// paid traffic: download the song once, for everyone who needs it
+			if _, err := audioSvc.Get(ctx, videoID, 0); err != nil {
+				return nil, err
+			}
+			if f, ok := audioSvc.Open(videoID); ok {
+				return f, nil
+			}
 		}
 		return yt.AudioStream(ctx, videoID)
 	}

@@ -17,6 +17,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"youbejam/internal/ytproxy"
 )
 
 const (
@@ -49,6 +51,7 @@ type Service struct {
 	mu     sync.Mutex
 	calls  map[string]*call
 	failed map[string]time.Time
+	proxy  string // audio downloads go through it (see package ytproxy)
 }
 
 type call struct {
@@ -74,6 +77,9 @@ func NewService(ctx context.Context, ytdlpPath, dir string, log *slog.Logger) *S
 	s.sweepTemp()
 	return s
 }
+
+// SetProxy sends the downloads through proxy. Call it before the first Get.
+func (s *Service) SetProxy(proxy string) { s.proxy = proxy }
 
 // Get returns the path of the track's audio file, downloading it first when
 // needed. duration is the track length in seconds. Cancelling ctx stops the
@@ -166,9 +172,10 @@ func (s *Service) download(videoID string) (string, error) {
 	defer cancel()
 	// m4a (AAC) plays in every browser. No JS runtime: it gives HTTP 403 on
 	// the stream URLs, like playback.
-	cmd := exec.CommandContext(ctx, s.yt, "--no-warnings", "--ignore-config", "--no-playlist", "--quiet",
+	args := append([]string{"--no-warnings", "--ignore-config", "--no-playlist", "--quiet"}, ytproxy.Args(s.proxy)...)
+	cmd := exec.CommandContext(ctx, s.yt, append(args,
 		"-f", "ba[ext=m4a]/ba", "-o", filepath.Join(s.dir, tmpPrefix+videoID+".%(ext)s"),
-		"https://www.youtube.com/watch?v="+videoID)
+		"https://www.youtube.com/watch?v="+videoID)...)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		msg := strings.TrimSpace(string(out))
 		if i := strings.LastIndex(msg, "ERROR:"); i >= 0 {
@@ -178,7 +185,7 @@ func (s *Service) download(videoID string) (string, error) {
 			msg = err.Error()
 		}
 		s.removeTemp(videoID)
-		return "", errors.New(msg)
+		return "", errors.New(ytproxy.Redact(msg, s.proxy))
 	}
 	matches, _ := filepath.Glob(filepath.Join(s.dir, tmpPrefix+videoID+".*"))
 	for _, m := range matches {

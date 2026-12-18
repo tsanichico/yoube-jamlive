@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -63,5 +64,31 @@ func TestSweepKeepsNewest(t *testing.T) {
 	entries, _ := os.ReadDir(dir)
 	if len(entries) != keepFiles {
 		t.Fatalf("%d files left, want %d", len(entries), keepFiles)
+	}
+}
+
+func TestDownloadGoesThroughProxyAndHidesIt(t *testing.T) {
+	dir := t.TempDir()
+	seen := filepath.Join(dir, "args")
+	// a yt-dlp that records its arguments and fails the way a bad proxy does
+	script := filepath.Join(dir, "yt-dlp")
+	body := "#!/bin/sh\necho \"$@\" > " + seen + "\necho 'ERROR: ProxyError: cannot connect to http://bob:hunter2@px.example:3128' >&2\nexit 1\n"
+	if err := os.WriteFile(script, []byte(body), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	s := NewService(context.Background(), script, filepath.Join(dir, "audio"), nil)
+	s.SetProxy("http://bob:hunter2@px.example:3128")
+	_, err := s.Get(context.Background(), "abcdefghijk", 100)
+	if err == nil {
+		t.Fatal("expected the failing yt-dlp to fail")
+	}
+	for _, leak := range []string{"bob", "hunter2", "px.example"} {
+		if strings.Contains(err.Error(), leak) {
+			t.Errorf("error shows %q: %v", leak, err)
+		}
+	}
+	got, _ := os.ReadFile(seen)
+	if !strings.Contains(string(got), "--proxy http://bob:hunter2@px.example:3128") {
+		t.Errorf("yt-dlp was called without the proxy: %s", got)
 	}
 }

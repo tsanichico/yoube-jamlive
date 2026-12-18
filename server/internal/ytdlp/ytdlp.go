@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"youbejam/internal/ytproxy"
 )
 
 type Video struct {
@@ -43,6 +44,8 @@ type Client struct {
 	JSRuntime string
 
 	api API // set once at start-up, before the first call (SetAPI)
+	// proxy is what audio downloads go through (see package ytproxy); "" = direct.
+	proxy string
 
 	mu       sync.Mutex
 	cache    map[string]cacheEntry
@@ -493,9 +496,24 @@ func (c *Client) AudioStream(ctx context.Context, id string) (io.ReadCloser, err
 	if !idRe.MatchString(id) {
 		return nil, errors.New("invalid video id")
 	}
-	cmd := exec.CommandContext(ctx, c.Path, "--no-warnings", "--ignore-config", "--no-playlist", "--quiet",
-		"-f", "ba/b", "-o", "-", "https://www.youtube.com/watch?v="+id)
-	return startStream(cmd)
+	args := append([]string{"--no-warnings", "--ignore-config", "--no-playlist", "--quiet"}, ytproxy.Args(c.proxy)...)
+	cmd := exec.CommandContext(ctx, c.Path, append(args, "-f", "ba/b", "-o", "-", "https://www.youtube.com/watch?v="+id)...)
+	s, err := startStream(cmd)
+	if s != nil {
+		s.proxy = c.proxy
+	}
+	return s, err
+}
+
+// SetDownloadProxy sends audio downloads (not search or song info) through
+// proxy. Call it at start-up, before the first download.
+func (c *Client) SetDownloadProxy(raw string) error {
+	p, err := ytproxy.Parse(raw)
+	if err != nil {
+		return err
+	}
+	c.proxy = p
+	return nil
 }
 
 // startStream starts cmd with its stdout as the stream.
@@ -517,7 +535,8 @@ type audioStream struct {
 	cmd    *exec.Cmd
 	stderr *bytes.Buffer
 	once   sync.Once
-	werr   error // what wait got, set inside once
+	werr   error  // what wait got, set inside once
+	proxy  string // taken out of error texts
 }
 
 // wait reaps yt-dlp exactly once. Read (at EOF) and Close often get here at
@@ -541,7 +560,7 @@ func (a *audioStream) Read(p []byte) (int, error) {
 			if msg == "" {
 				msg = werr.Error()
 			}
-			return n, errors.New(msg)
+			return n, errors.New(ytproxy.Redact(msg, a.proxy))
 		}
 	}
 	return n, err
